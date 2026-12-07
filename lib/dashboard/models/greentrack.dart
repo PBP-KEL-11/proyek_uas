@@ -2,7 +2,7 @@ import 'package:json_annotation/json_annotation.dart';
 
 part 'greentrack.g.dart';
 
-@JsonSerializable(fieldRename: fieldRename.snake)
+@JsonSerializable(fieldRename: FieldRename.snake)
 class Greentrack {
   const Greentrack({
     required this.greentrackNickname,
@@ -15,17 +15,17 @@ class Greentrack {
     this.activeBadge,
   }
   );
-  factory Greentrack.fromJson(Map<dynamic, dynamic> json)=> _$GreentrackFromJson(json);
+  factory Greentrack.fromJson(Map<String, dynamic> json)=> _$GreentrackFromJson(json);
 
   @JsonKey(includeToJson: false)
   final String greentrackNickname;
   final String greentrackDescription;
-  final String? user;// Fix this later
+  final String? user;
   final int? currentXP;
   final int? xpMax;
   final int? levelNumber;
   final String? currentLevel;
   final String? activeBadge;
 
-  Map<dynamic, dynamic> toJson() => _$GreentrackToJson(this); 
+  Map<String, dynamic> toJson() => _$GreentrackToJson(this); 
 }
