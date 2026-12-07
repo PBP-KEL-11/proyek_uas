@@ -1,5 +1,9 @@
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:proyek_uas/authentication/services/api_client.dart';
+import 'package:proyek_uas/authentication/services/auth_state.dart';
+import 'package:proyek_uas/main.dart';
 import '../widgets/login_card.dart';
 
 class LoginPage extends StatefulWidget {
@@ -15,6 +19,8 @@ class _LoginPageState extends State<LoginPage> {
   final _usernameController = TextEditingController();
   final _passwordController = TextEditingController();
 
+  bool _isSubmitting = false;
+
   @override
   void dispose() {
     _usernameController.dispose();
@@ -22,25 +28,52 @@ class _LoginPageState extends State<LoginPage> {
     super.dispose();
   }
 
-  // =====================================
-  // PROSES LOGIN (BELUM MENGGUNAKAN API)
-  // =====================================
-  void _login() {
-    if (!_formKey.currentState!.validate()) {
-      return;
-    }
-
-    final username = _usernameController.text.trim();
-
+  void _showMessage(String message, {bool isError = false}) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text(
-            'Login sebagai $username (belum terhubung ke server)',
-          ),
+          content: Text(message),
+          backgroundColor: isError ? Colors.red : null,
         ),
       );
+  }
+
+  // =====================================
+  // PROSES LOGIN (AuthState)
+  // =====================================
+  Future<void> _login() async {
+    if (_isSubmitting) return;
+    if (!_formKey.currentState!.validate()) return;
+
+    final auth = context.read<AuthState>();
+    setState(() => _isSubmitting = true);
+
+    try {
+      await auth.login(
+        _usernameController.text.trim(),
+        _passwordController.text,
+      );
+
+      if (!mounted) return;
+      _showMessage('Login berhasil. Selamat datang, ${auth.user?['username']}!');
+
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => const MyApp()),
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      _showMessage(e.message, isError: true);
+    } catch (_) {
+      if (!mounted) return;
+      _showMessage(
+        'Tidak dapat terhubung ke server. Periksa koneksi dan alamat API.',
+        isError: true,
+      );
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
+    }
   }
 
   // =====================================
