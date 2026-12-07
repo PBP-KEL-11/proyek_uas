@@ -31,7 +31,7 @@ class _GreentrackListState extends State<GreentrackList> {
   @override
   Widget build(BuildContext context){
     return Scaffold(
-      appBar: AppBar(title:const Text('DAFTAR PENGGUNA GREENTRACK')),
+      appBar: AppBar(title:const Text('DAFTAR PENGGUNA GREENTRACK', style: TextStyle(fontWeight: FontWeight(700)),), backgroundColor: Colors.green,),
       body: FutureBuilder<List<Greentrack>>(
         future: _greentrackFuture,
         builder: (context, snapshot) {
@@ -39,7 +39,29 @@ class _GreentrackListState extends State<GreentrackList> {
             return const Center(child: CircularProgressIndicator());
           }
           if(snapshot.hasError){
-            //TODO:Return error
+            if (snapshot.hasError) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Ups! Gagal memuat daftar pemain!',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 20, fontWeight: FontWeight(600)),
+                    ),
+                    const SizedBox(height: 7),
+                    ElevatedButton.icon(
+                      onPressed: _reload,
+                      icon: const Icon(Icons.refresh),
+                      label: const Text('Muat Ulang'),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }
           }
 
           final greentrackList = snapshot.data ?? const <Greentrack>[];

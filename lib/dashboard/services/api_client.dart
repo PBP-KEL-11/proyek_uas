@@ -23,7 +23,7 @@ class ApiClient {
 
   Future<List<Greentrack>> getGreentrack() async {
     final response = await _client.get(
-      _uri('api/v1/geentracks/'),
+      _uri('api/dashboard/'),
       headers: const {'Accept':'application/json'}
     );
     _ensureSuccess(response);
@@ -33,7 +33,7 @@ class ApiClient {
 
   Future<Greentrack> createGreentrack(Greentrack greentrack) async {
     final response = await _client.post(
-      _uri('api/v1/greentracks/'),
+      _uri('api/dashboard/'),
       headers: const {'Accept':'application/json'},
       body: jsonEncode(greentrack.toJson()),
     );

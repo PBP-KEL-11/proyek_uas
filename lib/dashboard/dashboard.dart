@@ -1,17 +1,25 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:proyek_uas/dashboard/screens/greentrack_admin_list.dart';
+import 'package:proyek_uas/dashboard/services/api_client.dart';
+
+void main() {
+  runApp(DashboardPage(ApiClient()));
+}
 
 class DashboardPage extends StatelessWidget {
-  const DashboardPage({super.key});
+  final ApiClient apiClient;
+  const DashboardPage(this.apiClient,{super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Modul Dashboard'),
+    return MultiProvider(
+      providers: [
+        Provider.value(value: apiClient)
+      ],
+      child: MaterialApp(
+        home: GreentrackList(),
       ),
-      body: const Center(
-        child: Text('Modul Dashboard untuk aplikasi Tanamin'),
-      ),
-    );
+      );
   }
 }
