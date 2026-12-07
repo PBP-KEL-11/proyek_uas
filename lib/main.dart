@@ -5,7 +5,7 @@ import 'pages/plant_page.dart';
 import 'pages/notes_page.dart';
 import 'pages/schedule_page.dart';
 import 'pages/profile_page.dart';
-
+import 'widgets/app_bottom_nav.dart';
 void main() {
   runApp(const MyApp());
 }
@@ -37,10 +37,10 @@ class _MainPageState extends State<MainPage> {
 
   // Daftar halaman (5 modul)
   static const List<Widget> _pages = [
+    KebunPage(),
     NotesPage(),
     PlantPage(),
-    SchedulePage(),
-    KebunPage(), // Asumsi dashboard/kebun disatukan
+    SchedulePage(), // Asumsi dashboard/kebun disatukan
     ProfilePage(),
   ];
 
@@ -57,37 +57,17 @@ class _MainPageState extends State<MainPage> {
         index: _selectedIndex,
         children: _pages,
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _selectedIndex,
-        onDestinationSelected: _onDestinationSelected,
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.book_outlined),
-            selectedIcon: Icon(Icons.book),
-            label: 'Jurnal',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.local_florist_outlined),
-            selectedIcon: Icon(Icons.local_florist),
-            label: 'Tanaman',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.calendar_today_outlined),
-            selectedIcon: Icon(Icons.calendar_today),
-            label: 'Jadwal',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.yard_outlined),
-            selectedIcon: Icon(Icons.yard),
-            label: 'Kebun',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person),
-            label: 'Profil',
-          ),
+      bottomNavigationBar: CustomBottomNavBar(
+        currentIndex: _selectedIndex, 
+        onTap: _onDestinationSelected,
+        items: const [
+          BottomNavItem(label: 'Kebun', icon: Icons.yard_outlined),
+          BottomNavItem(label: 'Jurnal', icon: Icons.assignment_outlined),
+          BottomNavItem(label: 'Tanaman', icon: Icons.eco_outlined),
+          BottomNavItem(label: 'Jadwal', icon: Icons.calendar_month_outlined),
+          BottomNavItem(label: 'Profil', icon: Icons.person_outline),
         ],
-      ),
+        )
     );
   }
 }
