@@ -31,7 +31,7 @@ class _GreentrackListState extends State<GreentrackList> {
   @override
   Widget build(BuildContext context){
     return Scaffold(
-      appBar: AppBar(title:const Text('Daftar Pengguna Greentrack')),
+      appBar: AppBar(title:const Text('DAFTAR PENGGUNA GREENTRACK')),
       body: FutureBuilder<List<Greentrack>>(
         future: _greentrackFuture,
         builder: (context, snapshot) {
@@ -50,7 +50,6 @@ class _GreentrackListState extends State<GreentrackList> {
             return Future<void>.delayed(const Duration(seconds: 3));
           },
            child: ListView.builder(
-            itemCount: 3,
             itemBuilder:(context, index) {
               String currentNickname = greentrackList[index].greentrackNickname;
               String? currentLevelName = greentrackList[index].currentLevel;
@@ -63,7 +62,7 @@ class _GreentrackListState extends State<GreentrackList> {
                 trailing: Text(
                   "Lvl. $currentlevelNumber",
                   style: TextStyle(color:Colors.green, fontSize: 12, fontWeight:FontWeight(200))),
-                //onTap: Navigator.push(context, MaterialPageRoute(builder: (context) => const));,
+                  onTap:() {Navigator.push(context, MaterialPageRoute(builder: (context) => GreentrackDetails(greentrackList[index])));}
               );
             },
            )

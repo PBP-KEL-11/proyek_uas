@@ -5,6 +5,7 @@ import 'pages/plant_page.dart';
 import 'pages/notes_page.dart';
 import 'pages/schedule_page.dart';
 import 'pages/profile_page.dart';
+import 'package:proyek_uas/dashboard/dashboard.dart';
 
 void main() {
   runApp(const MyApp());
@@ -42,6 +43,7 @@ class _MainPageState extends State<MainPage> {
     SchedulePage(),
     KebunPage(), // Asumsi dashboard/kebun disatukan
     ProfilePage(),
+    DashboardPage(),
   ];
 
   void _onDestinationSelected(int index) {
@@ -85,6 +87,11 @@ class _MainPageState extends State<MainPage> {
             icon: Icon(Icons.person_outline),
             selectedIcon: Icon(Icons.person),
             label: 'Profil',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.person_outline),
+            selectedIcon: Icon(Icons.person),
+            label: 'Dashboard',
           ),
         ],
       ),
