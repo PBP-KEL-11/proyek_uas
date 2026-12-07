@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:proyek_uas/authentication/services/api_client.dart';
 import 'package:proyek_uas/authentication/services/auth_state.dart';
-import 'package:proyek_uas/main.dart';
 import '../widgets/login_card.dart';
 
 class LoginPage extends StatefulWidget {
@@ -58,10 +57,7 @@ class _LoginPageState extends State<LoginPage> {
       if (!mounted) return;
       _showMessage('Login berhasil. Selamat datang, ${auth.user?['username']}!');
 
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (context) => const MyApp()),
-      );
+      
     } on ApiException catch (e) {
       if (!mounted) return;
       _showMessage(e.message, isError: true);
