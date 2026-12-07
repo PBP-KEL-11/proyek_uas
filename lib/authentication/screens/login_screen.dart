@@ -1,10 +1,9 @@
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:proyek_uas/authentication/services/api_client.dart';
 import 'package:proyek_uas/authentication/services/auth_state.dart';
-import 'package:proyek_uas/main.dart';
 import '../widgets/login_card.dart';
+import '../screens/register_screen.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -16,17 +15,9 @@ class LoginPage extends StatefulWidget {
 class _LoginPageState extends State<LoginPage> {
   final _formKey = GlobalKey<FormState>();
 
-  final _usernameController = TextEditingController();
-  final _passwordController = TextEditingController();
-
+  String _username = '';
+  String _password = '';
   bool _isSubmitting = false;
-
-  @override
-  void dispose() {
-    _usernameController.dispose();
-    _passwordController.dispose();
-    super.dispose();
-  }
 
   void _showMessage(String message, {bool isError = false}) {
     ScaffoldMessenger.of(context)
@@ -34,45 +25,49 @@ class _LoginPageState extends State<LoginPage> {
       ..showSnackBar(
         SnackBar(
           content: Text(message),
-          backgroundColor: isError ? Colors.red : null,
+          backgroundColor: isError ? Colors.red.shade700 : null,
         ),
       );
   }
 
   // =====================================
-  // PROSES LOGIN (AuthState)
+  // PROSES LOGIN (LEWAT AuthState)
   // =====================================
   Future<void> _login() async {
     if (_isSubmitting) return;
     if (!_formKey.currentState!.validate()) return;
 
+    // Ambil AuthState SEBELUM await, supaya tidak memakai context sesudahnya.
     final auth = context.read<AuthState>();
-    setState(() => _isSubmitting = true);
+
+    setState(() {
+      _isSubmitting = true;
+    });
 
     try {
-      await auth.login(
-        _usernameController.text.trim(),
-        _passwordController.text,
-      );
+      await auth.login(_username.trim(), _password);
 
       if (!mounted) return;
+
       _showMessage('Login berhasil. Selamat datang, ${auth.user?['username']}!');
 
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (context) => const MyApp()),
-      );
     } on ApiException catch (e) {
       if (!mounted) return;
+
       _showMessage(e.message, isError: true);
     } catch (_) {
       if (!mounted) return;
+
       _showMessage(
         'Tidak dapat terhubung ke server. Periksa koneksi dan alamat API.',
         isError: true,
       );
     } finally {
-      if (mounted) setState(() => _isSubmitting = false);
+      if (mounted) {
+        setState(() {
+          _isSubmitting = false;
+        });
+      }
     }
   }
 
@@ -80,13 +75,10 @@ class _LoginPageState extends State<LoginPage> {
   // NAVIGASI REGISTER
   // =====================================
   void _register() {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        const SnackBar(
-          content: Text('Halaman Register belum dibuat.'),
-        ),
-      );
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const RegisterPage()),
+    );
   }
 
   @override
@@ -109,21 +101,6 @@ class _LoginPageState extends State<LoginPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // JUDUL HALAMAN
-                      const Padding(
-                        padding: EdgeInsets.only(
-                          left: 0,
-                          bottom: 14,
-                        ),
-                        child: Text(
-                          'Login Page',
-                          style: TextStyle(
-                            color: Colors.white70,
-                            fontSize: 22,
-                          ),
-                        ),
-                      ),
-
                       // LOGIN CARD
                       SizedBox(
                         height: constraints.maxHeight < 882
@@ -131,8 +108,9 @@ class _LoginPageState extends State<LoginPage> {
                             : constraints.maxHeight - 32,
                         child: LoginCard(
                           formKey: _formKey,
-                          usernameController: _usernameController,
-                          passwordController: _passwordController,
+                          onUsernameChanged: (value) => _username = value,
+                          onPasswordChanged: (value) => _password = value,
+                          isLoading: _isSubmitting,
                           onLogin: _login,
                           onRegister: _register,
                         ),
