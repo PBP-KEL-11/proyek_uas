@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:proyek_uas/pages/green_track.dart';
 
 import 'pages/kebun_page.dart';
 import 'pages/plant_page.dart';
@@ -39,9 +40,10 @@ class _MainPageState extends State<MainPage> {
   static const List<Widget> _pages = [
     KebunPage(),
     NotesPage(),
+    SchedulePage(),
     PlantPage(),
-    SchedulePage(), // Asumsi dashboard/kebun disatukan
-    ProfilePage(),
+     // Asumsi dashboard/kebun disatukan
+    GreenTrack()
   ];
 
   void _onDestinationSelected(int index) {
@@ -60,13 +62,6 @@ class _MainPageState extends State<MainPage> {
       bottomNavigationBar: CustomBottomNavBar(
         currentIndex: _selectedIndex, 
         onTap: _onDestinationSelected,
-        items: const [
-          BottomNavItem(label: 'Kebun', icon: Icons.yard_outlined),
-          BottomNavItem(label: 'Jurnal', icon: Icons.assignment_outlined),
-          BottomNavItem(label: 'Tanaman', icon: Icons.eco_outlined),
-          BottomNavItem(label: 'Jadwal', icon: Icons.calendar_month_outlined),
-          BottomNavItem(label: 'Profil', icon: Icons.person_outline),
-        ],
         )
     );
   }
