@@ -114,6 +114,17 @@ Aplikasi mobile **Tanamin (Flutter)** terhubung langsung dengan situs web **Tana
 | PUT/PATCH | `/api/notes/<id>/` | Memperbarui catatan | Ya |
 | DELETE | `/api/notes/<id>/` | Menghapus catatan | Ya |
 
+## Model Jadwal & Pengingat
+
+| Method | Endpoint | Deskripsi | Auth |
+|---|---|---|---|
+| GET | `/api/schedules/today/` | Mengambil informasi tugas harian dan pengingat | Ya |
+| GET | `/api/schedules/tasks/` | Informasi terkait status keseluruhan tugas | Ya |
+| GET | `/api/schedules/tasks/<id>/` | Informasi terkait tugas tersebut | Ya |
+| POST | `/api/schedules/tasks/<id>/complete/` | Menambahkan rincian tugas yang diselesaikan yang akan ditampilkan di log | Ya |
+| GET | `/api/schedules/logs/` | Menampilkan log tugas dan kegiatan yang sudah diselesaikan | Ya |
+| GET | `/api/schedules/summary/` | Menampilkan status "missed_streak" atau incomplete daily tasks | Ya |
+
 ## Jejak Hijau (Green Track)
 
 | Method | Endpoint | Deskripsi | Auth |

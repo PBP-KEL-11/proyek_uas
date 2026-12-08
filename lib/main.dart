@@ -1,13 +1,31 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
 
 import 'pages/kebun_page.dart';
 import 'pages/plant_page.dart';
 import 'pages/notes_page.dart';
 import 'pages/schedule_page.dart';
-import 'pages/profile_page.dart';
+import 'pages/green_track.dart';
+
+import 'authentication/services/api_client.dart';
+import 'authentication/services/auth_state.dart';
+import 'authentication/screens/login_screen.dart';
 
 void main() {
-  runApp(const MyApp());
+  final api = ApiClient();
+
+  runApp(
+    MultiProvider(
+      providers: [
+        Provider<ApiClient>.value(value: api),
+        ChangeNotifierProvider(
+          create: (_) => AuthState(api),
+        ),
+      ],
+      child: const MyApp(),
+    ),
+  );
 }
 
 class MyApp extends StatelessWidget {
@@ -16,11 +34,18 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Proyek UAS',
+      title: 'Tanamin',
+      debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.green), // Warna hijau tema Tanamin
+        useMaterial3: true,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF347338),
+        ),
+        scaffoldBackgroundColor: const Color(0xFFE9FFED),
       ),
-      home: const MainPage(),
+      home: context.watch<AuthState>().isLoggedIn
+          ? const MainPage()
+          : const LoginPage(),
     );
   }
 }
@@ -33,15 +58,18 @@ class MainPage extends StatefulWidget {
 }
 
 class _MainPageState extends State<MainPage> {
+  static const Color darkGreen = Color(0xFF244C36);
+  static const Color sage = Color(0xFF527A52);
+  static const Color mint = Color(0xFFE9FFED);
+
   int _selectedIndex = 0;
 
-  // Daftar halaman (5 modul)
   static const List<Widget> _pages = [
+    KebunPage(),
     NotesPage(),
-    PlantPage(),
     SchedulePage(),
-    KebunPage(), // Asumsi dashboard/kebun disatukan
-    ProfilePage(),
+    PlantPage(),
+    GreenTrack(),
   ];
 
   void _onDestinationSelected(int index) {
@@ -53,40 +81,88 @@ class _MainPageState extends State<MainPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: mint,
+
       body: IndexedStack(
         index: _selectedIndex,
         children: _pages,
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _selectedIndex,
-        onDestinationSelected: _onDestinationSelected,
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.book_outlined),
-            selectedIcon: Icon(Icons.book),
-            label: 'Jurnal',
+
+      bottomNavigationBar: NavigationBarTheme(
+        data: NavigationBarThemeData(
+          backgroundColor: darkGreen,
+          indicatorColor: sage,
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          height: 78,
+
+          iconTheme:
+              WidgetStateProperty.resolveWith<IconThemeData>(
+            (states) {
+              return const IconThemeData(
+                color: Colors.white,
+                size: 27,
+              );
+            },
           ),
-          NavigationDestination(
-            icon: Icon(Icons.local_florist_outlined),
-            selectedIcon: Icon(Icons.local_florist),
-            label: 'Tanaman',
+
+          labelTextStyle:
+              WidgetStateProperty.resolveWith<TextStyle>(
+            (states) {
+              final selected =
+                  states.contains(WidgetState.selected);
+
+              return GoogleFonts.poppins(
+                color: Colors.white,
+                fontSize: 10,
+                fontWeight: selected
+                    ? FontWeight.w600
+                    : FontWeight.w400,
+              );
+            },
           ),
-          NavigationDestination(
-            icon: Icon(Icons.calendar_today_outlined),
-            selectedIcon: Icon(Icons.calendar_today),
-            label: 'Jadwal',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.yard_outlined),
-            selectedIcon: Icon(Icons.yard),
-            label: 'Kebun',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person),
-            label: 'Profil',
-          ),
-        ],
+        ),
+
+        child: NavigationBar(
+          selectedIndex: _selectedIndex,
+          onDestinationSelected: _onDestinationSelected,
+          labelBehavior:
+              NavigationDestinationLabelBehavior.alwaysShow,
+          animationDuration:
+              const Duration(milliseconds: 250),
+
+          destinations: const [
+            NavigationDestination(
+              icon: Icon(Icons.home_outlined),
+              selectedIcon: Icon(Icons.home_rounded),
+              label: 'Home',
+            ),
+
+            NavigationDestination(
+              icon: Icon(Icons.assignment_outlined),
+              selectedIcon: Icon(Icons.assignment_rounded),
+              label: 'Journal',
+            ),
+
+            NavigationDestination(
+              icon: Icon(Icons.calendar_month_outlined),
+              selectedIcon: Icon(Icons.calendar_month),
+              label: 'Schedule',
+            ),
+
+            NavigationDestination(
+              icon: Icon(Icons.eco_outlined),
+              selectedIcon: Icon(Icons.eco),
+              label: 'Plants',
+            ),
+
+            NavigationDestination(
+              icon: Icon(Icons.dashboard_outlined),
+              selectedIcon: Icon(Icons.dashboard_rounded),
+              label: 'Greentrack',
+            ),
+          ],
+        ),
       ),
     );
   }
