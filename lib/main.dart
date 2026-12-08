@@ -64,18 +64,35 @@ class _MainPageState extends State<MainPage> {
 
   int _selectedIndex = 0;
 
-  static const List<Widget> _pages = [
-    KebunPage(),
-    NotesPage(),
-    SchedulePage(),
-    PlantPage(),
-    GreenTrack(),
+  final ValueNotifier<int> _gardenRefresh = ValueNotifier<int>(0);
+
+  late final List<Widget> _pages = [
+    KebunPage(
+      refreshSignal: _gardenRefresh,
+      onExplorePlants: () => _onDestinationSelected(3),
+    ),
+    const NotesPage(),
+    const SchedulePage(),
+    PlantPage(
+      onGardenChanged: () => _gardenRefresh.value++,
+      onOpenGarden: () => _onDestinationSelected(0),
+    ),
+    const GreenTrack(),
   ];
+
+  @override
+  void dispose() {
+    _gardenRefresh.dispose();
+    super.dispose();
+  }
 
   void _onDestinationSelected(int index) {
     setState(() {
       _selectedIndex = index;
     });
+    if (index == 0) {
+      _gardenRefresh.value++;
+    }
   }
 
   @override
@@ -135,7 +152,7 @@ class _MainPageState extends State<MainPage> {
             NavigationDestination(
               icon: Icon(Icons.home_outlined),
               selectedIcon: Icon(Icons.home_rounded),
-              label: 'Home',
+              label: 'Kebun',
             ),
 
             NavigationDestination(

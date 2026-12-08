@@ -30,6 +30,8 @@ class Note {
       location,
       content;
   final String? image;
+  final int? gardenPlantId;
+  final DateTime? createdAt;
   const Note({
     required this.id,
     required this.plantName,
@@ -41,6 +43,8 @@ class Note {
     required this.location,
     required this.content,
     this.image,
+    this.gardenPlantId,
+    this.createdAt,
   });
 
   factory Note.fromJson(Map<String, dynamic> json) => Note(
@@ -54,6 +58,8 @@ class Note {
     location: json['location'] as String? ?? '',
     content: json['content'] as String? ?? '',
     image: json['image'] as String?,
+    gardenPlantId: (json['garden_plant'] as num?)?.toInt(),
+    createdAt: DateTime.tryParse(json['created_at']?.toString() ?? ''),
   );
   Map<String, String> toJson() => {
     'plant_name': plantName,
@@ -64,5 +70,6 @@ class Note {
     'planted_date': plantedDate,
     'location': location,
     'content': content,
+    if (gardenPlantId != null) 'garden_plant': gardenPlantId.toString(),
   };
 }

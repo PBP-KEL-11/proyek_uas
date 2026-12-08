@@ -1,8 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:proyek_uas/api/api_client.dart';
+import 'package:proyek_uas/api/garden_api.dart';
 import 'package:proyek_uas/api/plant_api.dart';
+import 'package:proyek_uas/authentication/services/api_client.dart' as auth;
 import 'package:proyek_uas/models/plant.dart';
 import 'package:proyek_uas/models/plant_filters.dart';
 import 'package:proyek_uas/models/plant_labels.dart';
@@ -16,7 +19,18 @@ import 'package:proyek_uas/widgets/plant_filter_sheet.dart';
 class PlantPage extends StatefulWidget {
   final PlantApi? api;
 
-  const PlantPage({super.key, this.api});
+  /// Dipanggil setelah tanaman berhasil ditambahkan ke kebun.
+  final VoidCallback? onGardenChanged;
+
+  /// Dipanggil saat pengguna ingin langsung membuka tab Kebun.
+  final VoidCallback? onOpenGarden;
+
+  const PlantPage({
+    super.key,
+    this.api,
+    this.onGardenChanged,
+    this.onOpenGarden,
+  });
 
   @override
   State<PlantPage> createState() => _PlantPageState();
@@ -211,7 +225,26 @@ class _PlantPageState extends State<PlantPage> {
   }
 
   void _openDetail(Plant plant) {
-    showPlantDetailSheet(context: context, plant: plant, api: _plantApi);
+    final authClient = context.read<auth.ApiClient?>();
+    if (authClient == null) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Silakan login untuk menambah ke kebun.'),
+          ),
+        );
+      return;
+    }
+
+    showPlantDetailSheet(
+      context: context,
+      plant: plant,
+      api: _plantApi,
+      gardenApi: GardenApi(authClient.cookieRequest),
+      onAdded: widget.onGardenChanged,
+      onOpenGarden: widget.onOpenGarden,
+    );
   }
 
   void _openApiCheck() {
