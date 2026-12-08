@@ -32,4 +32,22 @@ class AuthState extends ChangeNotifier {
       notifyListeners();
     }
   }
+
+  Future<void> register({
+    required String username,
+    required String email,
+    required String fullName,
+    required String password1,
+    required String password2,
+  }) async {
+    final data = await _apiClient.register(
+      username: username,
+      email: email,
+      fullName: fullName,
+      password1: password1,
+      password2: password2,
+    );
+    _user = Map<String, dynamic>.from(data['user'] as Map);
+    notifyListeners();
+  }
 }

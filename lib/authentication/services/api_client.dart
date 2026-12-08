@@ -48,7 +48,7 @@ class ApiClient {
         throw ApiException(r.statusCode, 'Login gagal (HTTP ${r.statusCode}). Periksa terminal Django.');
       }
       final data = jsonDecode(utf8.decode(r.bodyBytes));
-      if (data is! Map || data['status'] != true || data['user'] is! Map) {
+      if (data is! Map || data['status'] != 'success' || data['user'] is! Map) {
         throw const ApiException(400, 'Respons login tidak sesuai format.');
       }
       return Map<String,dynamic>.from(data);
@@ -72,5 +72,66 @@ class ApiClient {
     }
     await _nativeCsrf();
     await cookieRequest.logout(_uri('logout').toString());
+  }
+
+  Future<Map<String, dynamic>> register({
+    required String username,
+    required String email,
+    required String fullName,
+    required String password1,
+    required String password2,
+  }) async {
+    final body = {
+      'username': username,
+      'email': email,
+      'full_name': fullName,
+      'password1': password1,
+      'password2': password2,
+    };
+
+    if (kIsWeb) {
+      final csrf = await _webCsrf();
+      final r = await sessionHttp.post(
+        _uri('register'),
+        headers: {'Accept': 'application/json', 'X-CSRFToken': csrf},
+        body: body,
+      ).timeout(const Duration(seconds: 20));
+
+      final data = jsonDecode(utf8.decode(r.bodyBytes));
+      if (r.statusCode == 400) {
+        throw ApiException(400, _firstFormError(data));
+      }
+      if (r.statusCode != 201) {
+        throw ApiException(r.statusCode, 'Registrasi gagal (HTTP ${r.statusCode}).');
+      }
+      if (data is! Map || data['user'] is! Map) {
+        throw const ApiException(400, 'Respons register tidak sesuai format.');
+      }
+      return Map<String, dynamic>.from(data);
+    }
+
+    await _nativeCsrf();
+    final response = await cookieRequest.post(_uri('register').toString(), body);
+    if (response is! Map || response['user'] is! Map) {
+      throw ApiException(400, _firstFormError(response));
+    }
+    return Map<String, dynamic>.from(response);
+  }
+
+  String _firstFormError(dynamic data) {
+    if (data is Map) {
+      final errors = data['errors'];
+      if (errors is Map) {
+        for (final fieldErrors in errors.values) {
+          if (fieldErrors is List && fieldErrors.isNotEmpty) {
+            final first = fieldErrors.first;
+            if (first is Map && first['message'] != null) {
+              return first['message'].toString();
+            }
+          }
+        }
+      }
+    }
+    return 'Registrasi gagal. Periksa data yang dimasukkan.';
   }
 }
