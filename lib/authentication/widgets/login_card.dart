@@ -3,21 +3,21 @@ import 'package:flutter/material.dart';
 
 class LoginCard extends StatefulWidget {
   final GlobalKey<FormState> formKey;
-  final ValueChanged<String> onUsernameChanged;
-  final ValueChanged<String> onPasswordChanged;
+  final TextEditingController usernameController;
+  final TextEditingController passwordController;
   final VoidCallback onLogin;
   final VoidCallback onRegister;
   final bool isLoading;
-
-  const LoginCard({
+ const LoginCard({
     super.key,
     required this.formKey,
-    required this.onUsernameChanged,
-    required this.onPasswordChanged,
+    required this.usernameController,
+    required this.passwordController,
     required this.onLogin,
     required this.onRegister,
     this.isLoading = false,
   });
+
 
   @override
   State<LoginCard> createState() => _LoginCardState();
@@ -180,7 +180,7 @@ class _LoginCardState extends State<LoginCard> {
                         const SizedBox(height: 16),
 
                         TextFormField(
-                          onChanged: widget.onUsernameChanged,
+                          controller: widget.usernameController,
                           textInputAction: TextInputAction.next,
                           style: const TextStyle(
                             color: textColor,
@@ -212,7 +212,7 @@ class _LoginCardState extends State<LoginCard> {
                         const SizedBox(height: 16),
 
                         TextFormField(
-                          onChanged: widget.onPasswordChanged,
+                          controller: widget.passwordController,
                           obscureText: _obscurePassword,
                           onFieldSubmitted: (_) {
                             widget.onLogin();
