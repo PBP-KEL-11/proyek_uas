@@ -8,8 +8,7 @@ class LoginCard extends StatefulWidget {
   final VoidCallback onLogin;
   final VoidCallback onRegister;
   final bool isLoading;
-
-  const LoginCard({
+ const LoginCard({
     super.key,
     required this.formKey,
     required this.usernameController,
@@ -18,6 +17,7 @@ class LoginCard extends StatefulWidget {
     required this.onRegister,
     this.isLoading = false,
   });
+
 
   @override
   State<LoginCard> createState() => _LoginCardState();
