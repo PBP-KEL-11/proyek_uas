@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:proyek_uas/authentication/services/api_client.dart';
 import 'package:proyek_uas/authentication/services/auth_state.dart';
 import '../widgets/login_card.dart';
+import '../screens/register_screen.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -76,13 +77,7 @@ class _LoginPageState extends State<LoginPage> {
   // NAVIGASI REGISTER
   // =====================================
   void _register() {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        const SnackBar(
-          content: Text('Halaman Register belum dibuat.'),
-        ),
-      );
+    Navigator.push(context, MaterialPageRoute(builder: (context) => const RegisterPage()));
   }
 
   @override
