@@ -32,7 +32,7 @@ class NotesPage extends StatelessWidget {
               ),
             )
           : _Journal(
-              key: ValueKey(auth!.user?['id'] ?? auth.user?['username']),
+              key: ValueKey(auth!.user?.id ?? auth.user?.username),
               api: NotesApi(client.cookieRequest),
             ),
     );
