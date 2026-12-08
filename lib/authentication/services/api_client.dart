@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:proyek_uas/config.dart';
 import 'session_http.dart';
+import 'package:image_picker/image_picker.dart';
 
 class ApiException implements Exception {
   final int statusCode;
@@ -77,6 +78,31 @@ class ApiClient {
     await cookieRequest.logout(_uri('logout').toString());
   }
 
+  Future<void> deleteAccount() async {
+    if (kIsWeb) {
+      final csrf = await _webCsrf();
+      final r = await sessionHttp
+          .delete(_uri('delete-account'), headers: {
+            'Accept': 'application/json',
+            'X-CSRFToken': csrf,
+          })
+          .timeout(const Duration(seconds: 20));
+      if (r.statusCode < 200 || r.statusCode >= 300) {
+        throw ApiException(r.statusCode, 'Gagal menghapus akun (HTTP ${r.statusCode}).');
+      }
+      return;
+    }
+    await _nativeCsrf();
+    final headers = Map<String, String>.from(cookieRequest.headers)
+      ..removeWhere((k, _) => k.toLowerCase() == 'content-type');
+    final r = await http
+        .delete(_uri('delete-account'), headers: headers)
+        .timeout(const Duration(seconds: 20));
+    if (r.statusCode < 200 || r.statusCode >= 300) {
+      throw ApiException(r.statusCode, 'Gagal menghapus akun (HTTP ${r.statusCode}).');
+    }
+  }
+
   Future<Map<String, dynamic>> register({
     required String username,
     required String email,
@@ -123,16 +149,55 @@ class ApiClient {
   }
 
   /// PATCH /api/auth/me/ — perbarui data profil user yang sedang login.
-  Future<Map<String, dynamic>> updateProfile(Map<String, String> fields) async {
+  Future<Map<String, dynamic>> updateProfile(Map<String, String> fields, {XFile? photo, bool removePhoto = false}) async {
+    final mergedFields = {
+      ...fields,
+      if (removePhoto && photo == null) 'remove_photo': 'true',
+    };
     final int status;
     final dynamic data;
 
-    if (kIsWeb) {
+    if (photo != null) {
+    final bytes = await photo.readAsBytes();
+    final multipartFile = http.MultipartFile.fromBytes(
+      'photo',
+      bytes,
+      filename: photo.name,
+    );
+
+      if (kIsWeb) {
+        final csrf = await _webCsrf();
+        final request = http.MultipartRequest('PATCH', _uri('me'))
+          ..headers['Accept'] = 'application/json'
+          ..headers['X-CSRFToken'] = csrf
+          ..fields.addAll(mergedFields)
+          ..files.add(multipartFile);
+        final streamed =
+            await sessionHttp.send(request).timeout(const Duration(seconds: 20));
+        final r = await http.Response.fromStream(streamed);
+        status = r.statusCode;
+        data = _decode(r.bodyBytes);
+      } else {
+        await _nativeCsrf();
+        final headers = Map<String, String>.from(cookieRequest.headers)
+          ..removeWhere((k, _) => k.toLowerCase() == 'content-type');
+        headers['Accept'] = 'application/json';
+        final request = http.MultipartRequest('PATCH', _uri('me'))
+          ..headers.addAll(headers)
+          ..fields.addAll(mergedFields)
+          ..files.add(multipartFile);
+        final streamed =
+            await http.Client().send(request).timeout(const Duration(seconds: 20));
+        final r = await http.Response.fromStream(streamed);
+        status = r.statusCode;
+        data = _decode(r.bodyBytes);
+      }
+    } else if (kIsWeb) {
       final csrf = await _webCsrf();
       final r = await sessionHttp.patch(
         _uri('me'),
         headers: {'Accept': 'application/json', 'X-CSRFToken': csrf},
-        body: fields,
+        body: mergedFields,
       ).timeout(const Duration(seconds: 20));
       status = r.statusCode;
       data = _decode(r.bodyBytes);
@@ -142,7 +207,7 @@ class ApiClient {
         ..removeWhere((k, _) => k.toLowerCase() == 'content-type');
       headers['Accept'] = 'application/json';
       final r = await http
-          .patch(_uri('me'), headers: headers, body: fields)
+          .patch(_uri('me'), headers: headers, body: mergedFields)
           .timeout(const Duration(seconds: 20));
       status = r.statusCode;
       data = _decode(r.bodyBytes);

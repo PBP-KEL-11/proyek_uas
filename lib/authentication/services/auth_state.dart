@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:proyek_uas/authentication/services/api_client.dart';
 import 'package:proyek_uas/profile/models/user.dart';
+import 'package:image_picker/image_picker.dart';
 
 /// Holds the logged-in user for the current session.
 /// The session cookie itself lives inside [ApiClient].
@@ -25,16 +26,15 @@ class AuthState extends ChangeNotifier {
 
   Future<void> logout() async {
     if (_user == null) return;
+    await _apiClient.logout();
+    _user = null;
+    notifyListeners();
+  }
 
-    try {
-      await _apiClient.logout();
-    } on ApiException catch (e) {
-      debugPrint('Logout failed: ${e.message}');
-    } finally {
-      // Always clear local state, even if the server request fails.
-      _user = null;
-      notifyListeners();
-    }
+  Future<void> deleteAccount() async {
+    await _apiClient.deleteAccount();
+    _user = null;
+    notifyListeners();
   }
 
   Future<void> register({
@@ -57,17 +57,23 @@ class AuthState extends ChangeNotifier {
 
   /// Perbarui profil lewat PATCH /api/auth/me/ lalu simpan hasilnya.
   Future<void> updateProfile({
-    required String username,
-    required String email,
-    required String firstName,
-    required String lastName,
+  required String username,
+  required String email,
+  required String firstName,
+  required String lastName,
+  XFile? photo,
+   bool removePhoto = false,
   }) async {
-    final data = await _apiClient.updateProfile({
-      'username': username,
-      'email': email,
-      'first_name': firstName,
-      'last_name': lastName,
-    });
+    final data = await _apiClient.updateProfile(
+      {
+        'username': username,
+        'email': email,
+        'first_name': firstName,
+        'last_name': lastName,
+      },
+      photo: photo,
+      removePhoto: removePhoto,
+    );
     _user = _parseUser(data);
     notifyListeners();
   }
