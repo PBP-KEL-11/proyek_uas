@@ -1,29 +1,24 @@
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:proyek_uas/authentication/services/api_client.dart';
 import 'package:proyek_uas/authentication/services/auth_state.dart';
 import '../widgets/login_card.dart';
 
-
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
-
 
   @override
   State<LoginPage> createState() => _LoginPageState();
 }
 
-
 class _LoginPageState extends State<LoginPage> {
   final _formKey = GlobalKey<FormState>();
-
 
   final _usernameController = TextEditingController();
   final _passwordController = TextEditingController();
 
-
   bool _isSubmitting = false;
-
 
   @override
   void dispose() {
@@ -31,7 +26,6 @@ class _LoginPageState extends State<LoginPage> {
     _passwordController.dispose();
     super.dispose();
   }
-
 
   void _showMessage(String message, {bool isError = false}) {
     ScaffoldMessenger.of(context)
@@ -44,7 +38,6 @@ class _LoginPageState extends State<LoginPage> {
       );
   }
 
-
   // =====================================
   // PROSES LOGIN (AuthState)
   // =====================================
@@ -52,10 +45,8 @@ class _LoginPageState extends State<LoginPage> {
     if (_isSubmitting) return;
     if (!_formKey.currentState!.validate()) return;
 
-
     final auth = context.read<AuthState>();
     setState(() => _isSubmitting = true);
-
 
     try {
       await auth.login(
@@ -63,12 +54,10 @@ class _LoginPageState extends State<LoginPage> {
         _passwordController.text,
       );
 
-
       if (!mounted) return;
       _showMessage('Login berhasil. Selamat datang, ${auth.user?['username']}!');
 
-
-     
+      
     } on ApiException catch (e) {
       if (!mounted) return;
       _showMessage(e.message, isError: true);
@@ -83,7 +72,6 @@ class _LoginPageState extends State<LoginPage> {
     }
   }
 
-
   // =====================================
   // NAVIGASI REGISTER
   // =====================================
@@ -96,7 +84,6 @@ class _LoginPageState extends State<LoginPage> {
         ),
       );
   }
-
 
   @override
   Widget build(BuildContext context) {
@@ -132,7 +119,6 @@ class _LoginPageState extends State<LoginPage> {
                           ),
                         ),
                       ),
-
 
                       // LOGIN CARD
                       SizedBox(

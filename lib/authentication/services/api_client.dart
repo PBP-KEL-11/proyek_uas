@@ -4,7 +4,6 @@ import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:proyek_uas/config.dart';
 import 'session_http.dart';
 
-
 class ApiException implements Exception {
   final int statusCode;
   final String message;
@@ -13,11 +12,9 @@ class ApiException implements Exception {
   String toString() => message;
 }
 
-
 class ApiClient {
   final CookieRequest cookieRequest = CookieRequest();
   Uri _uri(String path) => Uri.parse('${apiBaseUrl.replaceFirst(RegExp(r'/+$'), '')}/api/auth/$path/');
-
 
   Future<String> _webCsrf() async {
     final r = await sessionHttp.get(_uri('csrf'), headers: {'Accept':'application/json'}).timeout(const Duration(seconds:20));
@@ -31,7 +28,6 @@ class ApiClient {
     return data['csrfToken'] as String;
   }
 
-
   Future<void> _nativeCsrf() async {
     final response = await cookieRequest.get(_uri('csrf').toString());
     if (response is! Map || response['csrfToken'] is! String) {
@@ -40,7 +36,6 @@ class ApiClient {
     cookieRequest.headers['X-CSRFToken'] = response['csrfToken'] as String;
     cookieRequest.headers['Referer'] = '$apiBaseUrl/';
   }
-
 
   Future<Map<String, dynamic>> login(String username, String password) async {
     if (kIsWeb) {
@@ -65,7 +60,6 @@ class ApiClient {
     }
     return Map<String,dynamic>.from(response);
   }
-
 
   Future<void> logout() async {
     if (kIsWeb) {
