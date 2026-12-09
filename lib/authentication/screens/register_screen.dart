@@ -75,7 +75,7 @@ class _RegisterPageState extends State<RegisterPage> {
     } catch (_) {
       if (!mounted) return;
       _showMessage(
-        'Tidak dapat terhubung ke server. Periksa koneksi dan alamat API.',
+        'Register gagal. Periksa koneksi dan coba lagi.',
         isError: true,
       );
     } finally {
