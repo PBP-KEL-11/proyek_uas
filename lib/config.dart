@@ -4,5 +4,5 @@
 /// Override with `--dart-define=API_BASE_URL=http://localhost:8000` if you are testing on Chrome/Web browser
 const String apiBaseUrl = String.fromEnvironment(
   'API_BASE_URL',
-  defaultValue: 'http://10.0.2.2:8000',
+  defaultValue: 'https://finna-aprilia-tanamin.pws.cs.ui.ac.id',
 );
