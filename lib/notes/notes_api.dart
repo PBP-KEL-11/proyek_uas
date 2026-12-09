@@ -94,20 +94,40 @@ class NotesApi {
   }
 
   Future<List<Note>> list({int? gardenPlantId}) async {
-    final url = gardenPlantId == null
-        ? _uri()
-        : _uri().replace(queryParameters: {'garden_plant': '$gardenPlantId'});
-    final response = await sessionHttp
-        .get(url, headers: await _headers())
-        .timeout(const Duration(seconds: 20));
-    final data = _decode(response);
-    final rows = data is List ? data : (data is Map ? data['results'] : null);
-    if (rows is! List)
-      throw const NotesException('Format daftar catatan tidak sesuai.');
-    return rows
-        .map((e) => Note.fromJson(Map<String, dynamic>.from(e as Map)))
-        .toList();
+  // Mempertahankan filter tanaman dari Kebun Saya
+  // dan mencegah browser menggunakan cache lama.
+  final url = _uri().replace(
+    queryParameters: {
+      if (gardenPlantId != null)
+        'garden_plant': '$gardenPlantId',
+      '_refresh': DateTime.now().microsecondsSinceEpoch.toString(),
+    },
+  );
+
+  final response = await sessionHttp
+      .get(url, headers: await _headers())
+      .timeout(const Duration(seconds: 20));
+
+  final data = _decode(response);
+
+  final rows = data is List
+      ? data
+      : (data is Map ? data['results'] : null);
+
+  if (rows is! List) {
+    throw const NotesException(
+      'Format daftar catatan tidak sesuai.',
+    );
   }
+
+  return rows
+      .map(
+        (e) => Note.fromJson(
+          Map<String, dynamic>.from(e as Map),
+        ),
+      )
+      .toList();
+}
 
   Future<Note> detail(int id) async {
     final response = await sessionHttp
