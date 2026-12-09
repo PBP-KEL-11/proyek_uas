@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:proyek_uas/theme/tanamin_palette.dart';
 
 class RegisterCard extends StatefulWidget {
   final GlobalKey<FormState> formKey;
@@ -356,7 +357,7 @@ class _RegisterCardState extends State<RegisterCard> {
       hintStyle: const TextStyle(color: brownColor, fontSize: 14),
       prefixIcon: Icon(icon, color: Colors.black87),
       filled: true,
-      fillColor: const Color(0xFFE6E0D5).withValues(alpha: 0.85),
+      fillColor: TanaminColors.lightbrown.withValues(alpha: 0.85),
       isDense: true,
       contentPadding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
       border: OutlineInputBorder(
