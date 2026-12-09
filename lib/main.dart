@@ -1,3 +1,4 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
@@ -13,6 +14,30 @@ import 'authentication/services/auth_state.dart';
 import 'authentication/screens/login_screen.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // Menangkap error dari widget dan proses build.
+  FlutterError.onError = (FlutterErrorDetails details) {
+    FlutterError.presentError(details);
+
+    print('\n========== FLUTTER ERROR ==========');
+    print(details.exceptionAsString());
+    print('========== STACK TRACE ==========');
+    print(details.stack ?? 'Stack trace tidak tersedia');
+    print('====================================\n');
+  };
+
+  // Menangkap error asynchronous yang tidak tertangani.
+  PlatformDispatcher.instance.onError = (error, stack) {
+    print('\n========== ASYNC ERROR ==========');
+    print(error);
+    print('========== STACK TRACE ==========');
+    print(stack);
+    print('=================================\n');
+
+    return true;
+  };
+
   final api = ApiClient();
 
   runApp(
@@ -89,6 +114,9 @@ class _MainPageState extends State<MainPage> {
   void _onDestinationSelected(int index) {
     setState(() {
       _selectedIndex = index;
+      if (index == 2) {
+        _scheduleRefreshTrigger++;
+      }
     });
     if (index == 0) {
       _gardenRefresh.value++;

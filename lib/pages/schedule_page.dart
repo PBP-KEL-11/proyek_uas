@@ -1,13 +1,817 @@
-import 'package:flutter/material.dart';
 
-class SchedulePage extends StatelessWidget {
-  const SchedulePage({super.key});
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../api/schedule_api.dart';
+import '../authentication/services/api_client.dart' as auth;
+import '../models/schedule.dart';
+import '../theme/tanamin_palette.dart';
+
+class SchedulePage extends StatefulWidget {
+  const SchedulePage({
+    super.key,
+    this.refreshTrigger = 0,
+  });
+
+  final int refreshTrigger;
+
+  @override
+  State<SchedulePage> createState() => _SchedulePageState();
+}
+
+class _SchedulePageState extends State<SchedulePage> {
+  late final ScheduleApi _scheduleApi;
+  Future<TodaySchedule>? _todayFuture;
+
+  // Task yang sedang diproses oleh API.
+  final Set<int> _completingTaskIds = {};
+
+  // Card yang sedang menunggu animasi subtask selesai.
+  final Set<String> _pendingRemovalKeys = {};
+
+  // Card yang sedang menjalankan animasi keluar.
+  final Set<String> _removingMissionKeys = {};
+
+  // Card yang sudah selesai dianimasikan dan dihilangkan.
+  final Set<String> _hiddenMissionKeys = {};
+
+  static const Duration _taskAnimationDuration =
+      Duration(milliseconds: 450);
+
+  static const Duration _taskSettleDelay =
+      Duration(milliseconds: 550);
+
+  static const Duration _cardExitDuration =
+      Duration(milliseconds: 600);
+
+  @override
+  void initState() {
+    super.initState();
+
+    _scheduleApi = ScheduleApi(
+      context.read<auth.ApiClient>(),
+    );
+  }
+
+  @override
+  void didUpdateWidget(covariant SchedulePage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+
+    // Jika tab Schedule dibuka kembali, ambil data terbaru dari backend.
+    if (oldWidget.refreshTrigger != widget.refreshTrigger) {
+      _todayFuture = _scheduleApi.getToday();
+    }
+  }
+
+  // Identitas unik setiap mission berdasarkan nama tanaman dan ID task yang ada di dalamnya.
+  String _missionKey(ScheduleMission mission) {
+    final taskIds = mission.tasks
+        .map((task) => task.id)
+        .join('-');
+
+    return '${mission.plantName}:$taskIds';
+  }
+
+  // Memeriksa apakah semua task dalam sebuah mission selesai.
+  bool _isMissionCompleted(ScheduleMission mission) {
+    return mission.tasks.isNotEmpty &&
+        mission.tasks.every((task) => task.isCompleted);
+  }
+
+  // Menentukan apakah card masih perlu ditampilkan.
+  bool _shouldShowMission(ScheduleMission mission) {
+    final key = _missionKey(mission);
+
+    // Sudah selesai menjalankan animasi keluar.
+    if (_hiddenMissionKeys.contains(key)) {
+      return false;
+    }
+
+    // Sedang menunggu atau sedang dianimasikan keluar.
+    // Card harus tetap terlihat selama dua tahap ini.
+    if (_pendingRemovalKeys.contains(key) ||
+        _removingMissionKeys.contains(key)) {
+      return true;
+    }
+
+    // Jika sudah selesai sejak sebelum halaman dibuka
+    // (misalnya setelah relog), card tidak perlu ditampilkan.
+    return !_isMissionCompleted(mission);
+  }
+
+  // ==========================================
+  // REFRESH DATA
+  // ==========================================
+
+  Future<void> _reloadToday() async {
+    if (!mounted) return;
+
+    final future = _scheduleApi.getToday();
+
+    setState(() {
+      _todayFuture = future;
+    });
+
+    try {
+      await future;
+    } catch (_) {
+      // Error ditampilkan melalui FutureBuilder.
+    }
+  }
+
+  // ==========================================
+  // COMPLETE TASK + SEQUENTIAL ANIMATION
+  // ==========================================
+
+  Future<void> _completeTask(
+    ScheduleTask task,
+    ScheduleMission mission,
+  ) async {
+    if (task.isCompleted ||
+        _completingTaskIds.contains(task.id)) {
+      return;
+    }
+
+    final missionKey = _missionKey(mission);
+
+    setState(() {
+      _completingTaskIds.add(task.id);
+    });
+
+    try {
+      // 1. Simpan penyelesaian ke backend.
+      final result = await _scheduleApi.completeTask(task.id);
+
+      if (!mounted) return;
+
+      // 2. Update status task secara lokal.
+      // Ini memulai animasi perubahan warna subtask.
+      setState(() {
+        task.isCompleted = true;
+
+        // Jika task terakhir selesai, pertahankan card
+        // tetap terlihat selama jeda animasi.
+        if (_isMissionCompleted(mission)) {
+          _pendingRemovalKeys.add(missionKey);
+        }
+      });
+
+      final allMissionCompleted =
+          _isMissionCompleted(mission);
+
+      if (allMissionCompleted) {
+        // 3. Tunggu animasi subtask selesai.
+        await Future.delayed(_taskSettleDelay);
+
+        if (!mounted) return;
+
+        // 4. Mulai animasi card keluar.
+        setState(() {
+          _removingMissionKeys.add(missionKey);
+        });
+
+        // 5. Tunggu animasi card selesai.
+        await Future.delayed(_cardExitDuration);
+
+        if (!mounted) return;
+
+        // 6. Hilangkan card dari tampilan.
+        setState(() {
+          _pendingRemovalKeys.remove(missionKey);
+          _removingMissionKeys.remove(missionKey);
+          _hiddenMissionKeys.add(missionKey);
+        });
+      }
+
+      // 7. Ambil ulang data dari backend.
+      // Progress tetap dihitung dari seluruh mission API.
+      await _reloadToday();
+
+      if (!mounted) return;
+
+      final alreadyCompleted =
+          result['already_completed'] == true;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            allMissionCompleted
+                ? '${mission.plantName} berhasil dirawat seluruhnya!'
+                : alreadyCompleted
+                    ? 'Tugas sudah pernah diselesaikan.'
+                    : 'Tugas berhasil diselesaikan!',
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Gagal menyelesaikan tugas: $e'),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _completingTaskIds.remove(task.id);
+        });
+      }
+    }
+  }
+
+  // ==========================================
+  // HISTORY
+  // ==========================================
+
+  void _openHistory() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Riwayat perawatan belum tersedia.'),
+      ),
+    );
+  }
+
+  // ==========================================
+  // PLANT ICON
+  // ==========================================
+
+  IconData _plantIcon(String plantName) {
+    final name = plantName.toLowerCase();
+
+    if (name.contains('cabai')) {
+      return Icons.local_florist;
+    }
+
+    if (name.contains('labu')) {
+      return Icons.eco;
+    }
+
+    if (name.contains('tomat')) {
+      return Icons.spa;
+    }
+
+    return Icons.grass;
+  }
+
+  // ==========================================
+  // MAIN BUILD
+  // ==========================================
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Jadwal (Schedules)')),
-      body: const Center(child: Text('Halaman Jadwal')),
+      backgroundColor: const Color(0xFFF7F9F5),
+      body: SafeArea(
+        child: FutureBuilder<TodaySchedule>(
+          future: _todayFuture,
+          builder: (context, snapshot) {
+            // Loading state.
+            if (_todayFuture == null ||
+                (snapshot.connectionState == ConnectionState.waiting &&
+                !snapshot.hasData)) {
+              return const Center(
+                child: CircularProgressIndicator(
+                  color: TanaminColors.forest,
+                ),
+              );
+            }
+
+            // Error state.
+            if (snapshot.hasError) {
+              return _buildErrorState(snapshot.error);
+            }
+
+            if (!snapshot.hasData) {
+              return const Center(
+                child: Text('Data jadwal tidak tersedia.'),
+              );
+            }
+
+            // PENTING:
+            // allSchedules selalu berisi SELURUH data API.
+            // Jangan menghitung progress dari visibleSchedules.
+            final allSchedules = snapshot.data!.missions;
+
+            // Hitung jumlah seluruh task dari backend.
+            final totalTasks = allSchedules.fold<int>(
+              0,
+              (total, mission) =>
+                  total + mission.tasks.length,
+            );
+
+            // Hitung seluruh task yang sudah selesai.
+            final completedTasks = allSchedules.fold<int>(
+              0,
+              (total, mission) =>
+                  total +
+                  mission.tasks.where(
+                    (task) => task.isCompleted,
+                  ).length,
+            );
+
+            final progress = totalTasks == 0
+                ? 0.0
+                : completedTasks / totalTasks;
+
+            // Total harus lebih dari nol supaya 0/0
+            // tidak salah dianggap sebagai 100%.
+            final allTasksCompleted =
+                totalTasks > 0 &&
+                completedTasks == totalTasks;
+
+            // Hanya digunakan untuk menentukan card yang terlihat.
+            // Tidak pernah digunakan untuk menghitung progress.
+            final visibleSchedules = allSchedules
+                .where(_shouldShowMission)
+                .toList();
+
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // ==================================
+                // FIXED HEADER
+                // ==================================
+
+                _buildHeader(),
+
+                _buildProgressCard(
+                  totalTasks: totalTasks,
+                  completedTasks: completedTasks,
+                  progress: progress,
+                ),
+
+                // ==================================
+                // SCROLLABLE TASK AREA
+                // ==================================
+
+                Expanded(
+                  child: RefreshIndicator(
+                    onRefresh: _reloadToday,
+                    color: TanaminColors.forest,
+                    child: ListView(
+                      physics:
+                          const AlwaysScrollableScrollPhysics(),
+                      padding: EdgeInsets.zero,
+                      children: [
+                        _buildSectionHeader(),
+
+                        if (visibleSchedules.isEmpty)
+                          Padding(
+                            padding: const EdgeInsets.all(32),
+                            child: Center(
+                              child: Text(
+                                allTasksCompleted
+                                    ? 'Kamu telah menyelesaikan semua tugas hari ini. '
+                                        'Datang lagi besok yaa! 🌱'
+                                    : 'Belum ada jadwal perawatan hari ini.',
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  color: Colors.black54,
+                                  fontSize: 14,
+                                  height: 1.5,
+                                ),
+                              ),
+                            ),
+                          )
+                        else
+                          ...visibleSchedules.map(
+                            _buildAnimatedPlantCard,
+                          ),
+
+                        const SizedBox(height: 24),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  // ==========================================
+  // ERROR STATE
+  // ==========================================
+
+  Widget _buildErrorState(Object? error) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.cloud_off,
+              size: 48,
+              color: Colors.redAccent,
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              'Gagal mengambil jadwal.',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              '$error',
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 16),
+            ElevatedButton(
+              onPressed: _reloadToday,
+              child: const Text('Coba Lagi'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ==========================================
+  // HEADER TANAMIN
+  // ==========================================
+
+  Widget _buildHeader() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(
+        24, 24, 24, 30,
+      ),
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            TanaminColors.deepForest,
+            TanaminColors.forest,
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.vertical(
+          bottom: Radius.circular(28),
+        ),
+      ),
+      child: const Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Tanamin',
+            style: TextStyle(
+              color: Colors.white70,
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          SizedBox(height: 12),
+          Text(
+            'Jadwal Perawatan',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 26,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          SizedBox(height: 6),
+          Text(
+            'Pastikan tanamanmu tetap terawat hari ini.',
+            style: TextStyle(
+              color: Colors.white70,
+              fontSize: 13,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ==========================================
+  // PROGRESS CARD
+  // ==========================================
+
+  Widget _buildProgressCard({
+    required int totalTasks,
+    required int completedTasks,
+    required double progress,
+  }) {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(
+        20, 20, 20, 16,
+      ),
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'Progres Hari Ini',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              Text(
+                '${(progress * 100).round()}%',
+                style: const TextStyle(
+                  color: TanaminColors.forest,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 18,
+                ),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 12),
+
+          ClipRRect(
+            borderRadius: BorderRadius.circular(20),
+            child: LinearProgressIndicator(
+              value: progress,
+              minHeight: 10,
+              backgroundColor: const Color(0xFFE8EEE7),
+              valueColor:
+                  const AlwaysStoppedAnimation<Color>(
+                TanaminColors.forest,
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 12),
+
+          Text(
+            '$completedTasks dari $totalTasks tugas selesai',
+            style: const TextStyle(
+              color: Colors.black54,
+              fontSize: 13,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ==========================================
+  // SECTION HEADER
+  // ==========================================
+
+  Widget _buildSectionHeader() {
+    return Container(
+      color: const Color(0xFFF7F9F5),
+      padding: const EdgeInsets.symmetric(
+        horizontal: 20,
+        vertical: 12,
+      ),
+      child: Row(
+        children: [
+          const Expanded(
+            child: Text(
+              'Tugas Hari Ini',
+              style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: _openHistory,
+            child: const Text(
+              'Riwayat Perawatan',
+              style: TextStyle(
+                color: TanaminColors.forest,
+                fontSize: 12,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ==========================================
+  // ANIMATED PLANT CARD
+  // ==========================================
+
+  Widget _buildAnimatedPlantCard(ScheduleMission mission) {
+    final missionKey = _missionKey(mission);
+
+    final isRemoving =
+        _removingMissionKeys.contains(missionKey);
+
+    return AnimatedSize(
+      key: ValueKey(missionKey),
+      duration: _cardExitDuration,
+      curve: Curves.easeInOutCubic,
+      alignment: Alignment.topCenter,
+      child: ClipRect(
+        child: Align(
+          alignment: Alignment.topCenter,
+          heightFactor: isRemoving ? 0.0 : 1.0,
+          child: AnimatedSlide(
+            duration: _cardExitDuration,
+            curve: Curves.easeInOutCubic,
+            offset: isRemoving
+                ? const Offset(0.18, 0)
+                : Offset.zero,
+            child: AnimatedOpacity(
+              duration: _cardExitDuration,
+              curve: Curves.easeInOut,
+              opacity: isRemoving ? 0.0 : 1.0,
+              child: _buildPlantCard(mission),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ==========================================
+  // PLANT CARD
+  // ==========================================
+
+  Widget _buildPlantCard(ScheduleMission mission) {
+    final completed = mission.tasks
+        .where((task) => task.isCompleted)
+        .length;
+
+    return Container(
+      margin: const EdgeInsets.fromLTRB(
+        20, 8, 20, 12,
+      ),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEAF2E8),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(
+                  _plantIcon(mission.plantName),
+                  color: TanaminColors.forest,
+                  size: 24,
+                ),
+              ),
+
+              const SizedBox(width: 12),
+
+              Expanded(
+                child: Text(
+                  mission.plantName,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+
+              Text(
+                '$completed/${mission.tasks.length}',
+                style: const TextStyle(
+                  color: TanaminColors.forest,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 14),
+          const Divider(height: 1),
+          const SizedBox(height: 8),
+
+          Column(
+            children: mission.tasks.map((task) {
+              return _buildTaskRow(task, mission);
+            }).toList(),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ==========================================
+  // TASK ROW
+  // ==========================================
+
+  Widget _buildTaskRow(
+    ScheduleTask task,
+    ScheduleMission mission,
+  ) {
+    final isCompleting =
+        _completingTaskIds.contains(task.id);
+
+    return GestureDetector(
+      onTap: task.isCompleted || isCompleting
+          ? null
+          : () => _completeTask(task, mission),
+      child: AnimatedContainer(
+        duration: _taskAnimationDuration,
+        curve: Curves.easeInOut,
+        margin: const EdgeInsets.symmetric(vertical: 4),
+        padding: const EdgeInsets.symmetric(
+          horizontal: 10,
+          vertical: 9,
+        ),
+        decoration: BoxDecoration(
+          color: task.isCompleted
+              ? const Color(0xFFE2F1E3)
+              : Colors.white,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Row(
+          children: [
+            Checkbox(
+              value: task.isCompleted,
+              activeColor: TanaminColors.forest,
+              onChanged: task.isCompleted || isCompleting
+                  ? null
+                  : (_) => _completeTask(task, mission),
+            ),
+
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    task.taskTypeLabel,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      decoration: task.isCompleted
+                          ? TextDecoration.lineThrough
+                          : TextDecoration.none,
+                      color: task.isCompleted
+                          ? Colors.black38
+                          : Colors.black87,
+                    ),
+                  ),
+
+                  const SizedBox(height: 3),
+
+                  Text(
+                    isCompleting
+                        ? 'Menyimpan...'
+                        : task.isCompleted
+                            ? 'Selesai'
+                            : 'Belum selesai',
+                    style: const TextStyle(
+                      color: Colors.black45,
+                      fontSize: 11,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            if (task.isCompleted)
+              const Icon(
+                Icons.check_circle,
+                color: TanaminColors.forest,
+                size: 19,
+              )
+            else if (isCompleting)
+              const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: TanaminColors.forest,
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }
