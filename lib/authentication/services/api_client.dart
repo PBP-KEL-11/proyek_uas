@@ -1,8 +1,10 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:proyek_uas/config.dart';
 import 'session_http.dart';
+import 'package:image_picker/image_picker.dart';
 
 class ApiException implements Exception {
   final int statusCode;
@@ -48,7 +50,7 @@ class ApiClient {
         throw ApiException(r.statusCode, 'Login gagal (HTTP ${r.statusCode}). Periksa terminal Django.');
       }
       final data = jsonDecode(utf8.decode(r.bodyBytes));
-      if (data is! Map || data['status'] != true || data['user'] is! Map) {
+      if (data is! Map || data['status'] != 'success' || data['user'] is! Map) {
         throw const ApiException(400, 'Respons login tidak sesuai format.');
       }
       return Map<String,dynamic>.from(data);
@@ -58,6 +60,8 @@ class ApiClient {
     if (!cookieRequest.loggedIn || response is! Map || response['user'] is! Map) {
       throw const ApiException(401,'Username atau password salah.');
     }
+    // login() di Django merotasi token CSRF, jadi ambil token yang baru.
+    await _nativeCsrf();
     return Map<String,dynamic>.from(response);
   }
 
@@ -72,5 +76,186 @@ class ApiClient {
     }
     await _nativeCsrf();
     await cookieRequest.logout(_uri('logout').toString());
+  }
+
+  Future<void> deleteAccount() async {
+    if (kIsWeb) {
+      final csrf = await _webCsrf();
+      final r = await sessionHttp
+          .delete(_uri('delete-account'), headers: {
+            'Accept': 'application/json',
+            'X-CSRFToken': csrf,
+          })
+          .timeout(const Duration(seconds: 20));
+      if (r.statusCode < 200 || r.statusCode >= 300) {
+        throw ApiException(r.statusCode, 'Gagal menghapus akun (HTTP ${r.statusCode}).');
+      }
+      return;
+    }
+    await _nativeCsrf();
+    final headers = Map<String, String>.from(cookieRequest.headers)
+      ..removeWhere((k, _) => k.toLowerCase() == 'content-type');
+    final r = await http
+        .delete(_uri('delete-account'), headers: headers)
+        .timeout(const Duration(seconds: 20));
+    if (r.statusCode < 200 || r.statusCode >= 300) {
+      throw ApiException(r.statusCode, 'Gagal menghapus akun (HTTP ${r.statusCode}).');
+    }
+  }
+
+  Future<Map<String, dynamic>> register({
+    required String username,
+    required String email,
+    required String fullName,
+    required String password1,
+    required String password2,
+  }) async {
+    final body = {
+      'username': username,
+      'email': email,
+      'full_name': fullName,
+      'password1': password1,
+      'password2': password2,
+    };
+
+    if (kIsWeb) {
+      final csrf = await _webCsrf();
+      final r = await sessionHttp.post(
+        _uri('register'),
+        headers: {'Accept': 'application/json', 'X-CSRFToken': csrf},
+        body: body,
+      ).timeout(const Duration(seconds: 20));
+
+      final data = jsonDecode(utf8.decode(r.bodyBytes));
+      if (r.statusCode == 400) {
+        throw ApiException(400, _firstFormError(data));
+      }
+      if (r.statusCode != 201) {
+        throw ApiException(r.statusCode, 'Registrasi gagal (HTTP ${r.statusCode}).');
+      }
+      if (data is! Map || data['user'] is! Map) {
+        throw const ApiException(400, 'Respons register tidak sesuai format.');
+      }
+      return Map<String, dynamic>.from(data);
+    }
+
+    await _nativeCsrf();
+    final response = await cookieRequest.post(_uri('register').toString(), body);
+    if (response is! Map || response['user'] is! Map) {
+      throw ApiException(400, _firstFormError(response));
+    }
+    await _nativeCsrf();
+    return Map<String, dynamic>.from(response);
+  }
+
+  /// PATCH /api/auth/me/ — perbarui data profil user yang sedang login.
+  Future<Map<String, dynamic>> updateProfile(Map<String, String> fields, {XFile? photo, bool removePhoto = false}) async {
+    final mergedFields = {
+      ...fields,
+      if (removePhoto && photo == null) 'remove_photo': 'true',
+    };
+    final int status;
+    final dynamic data;
+
+    if (photo != null) {
+    final bytes = await photo.readAsBytes();
+    final multipartFile = http.MultipartFile.fromBytes(
+      'photo',
+      bytes,
+      filename: photo.name,
+    );
+
+      if (kIsWeb) {
+        final csrf = await _webCsrf();
+        final request = http.MultipartRequest('PATCH', _uri('me'))
+          ..headers['Accept'] = 'application/json'
+          ..headers['X-CSRFToken'] = csrf
+          ..fields.addAll(mergedFields)
+          ..files.add(multipartFile);
+        final streamed =
+            await sessionHttp.send(request).timeout(const Duration(seconds: 20));
+        final r = await http.Response.fromStream(streamed);
+        status = r.statusCode;
+        data = _decode(r.bodyBytes);
+      } else {
+        await _nativeCsrf();
+        final headers = Map<String, String>.from(cookieRequest.headers)
+          ..removeWhere((k, _) => k.toLowerCase() == 'content-type');
+        headers['Accept'] = 'application/json';
+        final request = http.MultipartRequest('PATCH', _uri('me'))
+          ..headers.addAll(headers)
+          ..fields.addAll(mergedFields)
+          ..files.add(multipartFile);
+        final streamed =
+            await http.Client().send(request).timeout(const Duration(seconds: 20));
+        final r = await http.Response.fromStream(streamed);
+        status = r.statusCode;
+        data = _decode(r.bodyBytes);
+      }
+    } else if (kIsWeb) {
+      final csrf = await _webCsrf();
+      final r = await sessionHttp.patch(
+        _uri('me'),
+        headers: {'Accept': 'application/json', 'X-CSRFToken': csrf},
+        body: mergedFields,
+      ).timeout(const Duration(seconds: 20));
+      status = r.statusCode;
+      data = _decode(r.bodyBytes);
+    } else {
+      await _nativeCsrf();
+      final headers = Map<String, String>.from(cookieRequest.headers)
+        ..removeWhere((k, _) => k.toLowerCase() == 'content-type');
+      headers['Accept'] = 'application/json';
+      final r = await http
+          .patch(_uri('me'), headers: headers, body: mergedFields)
+          .timeout(const Duration(seconds: 20));
+      status = r.statusCode;
+      data = _decode(r.bodyBytes);
+    }
+
+    if (status == 400) {
+      throw ApiException(
+        400,
+        _firstFormError(data, fallback: 'Gagal memperbarui profil. Periksa data yang dimasukkan.'),
+      );
+    }
+    if (status == 401 || status == 403) {
+      throw ApiException(status, 'Sesi berakhir atau token tidak valid. Coba login ulang.');
+    }
+    if (status != 200) {
+      throw ApiException(status, 'Gagal memperbarui profil (HTTP $status).');
+    }
+    if (data is! Map || data['user'] is! Map) {
+      throw const ApiException(400, 'Respons profil tidak sesuai format.');
+    }
+    return Map<String, dynamic>.from(data);
+  }
+
+  dynamic _decode(List<int> bytes) {
+    try {
+      return jsonDecode(utf8.decode(bytes));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  String _firstFormError(
+    dynamic data, {
+    String fallback = 'Registrasi gagal. Periksa data yang dimasukkan.',
+  }) {
+    if (data is Map) {
+      final errors = data['errors'];
+      if (errors is Map) {
+        for (final fieldErrors in errors.values) {
+          if (fieldErrors is List && fieldErrors.isNotEmpty) {
+            final first = fieldErrors.first;
+            if (first is Map && first['message'] != null) {
+              return first['message'].toString();
+            }
+          }
+        }
+      }
+    }
+    return fallback;
   }
 }
