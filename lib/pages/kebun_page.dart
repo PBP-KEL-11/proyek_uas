@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../api/garden_api.dart';
 import '../authentication/services/api_client.dart' as auth;
+import '../authentication/services/auth_state.dart';
 import '../models/garden_plant.dart';
 import '../notes/notes_api.dart';
 import '../theme/tanamin_palette.dart';
@@ -33,7 +34,7 @@ class _KebunPageState extends State<KebunPage> {
   List<GardenPlant> _plants = [];
   bool _loading = true;
   String? _error;
-
+  String user = '';
   String _query = '';
   _GardenFilter _filter = _GardenFilter.all;
   bool _sortByName = false;
@@ -261,6 +262,7 @@ class _KebunPageState extends State<KebunPage> {
   }
 
   Widget _header({required int plantCount, required int thirsty}) {
+    final user = context.watch<AuthState>().user;
     final subtitle = plantCount == 0
         ? 'Mulai kebun pertamamu hari ini.'
         : '$plantCount tanaman · $thirsty perlu disiram';
@@ -329,6 +331,16 @@ class _KebunPageState extends State<KebunPage> {
                             ],
                           ),
                           const SizedBox(height: 8),
+                          Text(
+                            'Hi, ${user?.username ?? 'User'}',
+                            style: TextStyle(
+                              fontSize: 14,
+                              height: 1.3,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.white.withValues(alpha: 0.88),
+                            ),
+                          ),
+                          const SizedBox(height: 2),
                           const Text(
                             'Kebunku',
                             style: TextStyle(
