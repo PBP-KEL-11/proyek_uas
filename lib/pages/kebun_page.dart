@@ -12,6 +12,8 @@ import '../widgets/choice_pill.dart';
 import '../widgets/garden_plant_card.dart';
 import '../widgets/plant_image.dart';
 import 'garden_plant_page.dart';
+import 'package:proyek_uas/profile/screens/profile_screen.dart';
+import 'package:proyek_uas/profile/widgets/user_avatar.dart';
 
 enum _GardenFilter { all, thirsty }
 
@@ -132,6 +134,12 @@ class _KebunPageState extends State<KebunPage> {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  void _openProfile() {
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const ProfilePage()),
+    );
   }
 
   Future<void> _water(GardenPlant plant) async {
@@ -326,6 +334,26 @@ class _KebunPageState extends State<KebunPage> {
                                 icon: const Icon(
                                   Icons.add_circle_outline,
                                   color: Colors.white,
+                                ),
+                              ),
+
+                              Tooltip(
+                                message: 'Lihat Profil',
+                                child: Semantics(
+                                  button: true,
+                                  child: GestureDetector(
+                                    behavior: HitTestBehavior.opaque,
+                                    onTap: _openProfile,
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(4),
+                                      child: UserAvatar(
+                                        user: user,
+                                        size: 40,
+                                        borderColor:
+                                            Colors.white.withValues(alpha: 0.75),
+                                      ),
+                                    ),
+                                  ),
                                 ),
                               ),
                             ],
