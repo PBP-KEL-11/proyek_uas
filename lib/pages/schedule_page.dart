@@ -21,7 +21,7 @@ class SchedulePage extends StatefulWidget {
 
 class _SchedulePageState extends State<SchedulePage> {
   late final ScheduleApi _scheduleApi;
-  Future<TodaySchedule>? _todayFuture;
+  late Future<TodaySchedule> _todayFuture;
 
   // Task yang sedang diproses oleh API.
   final Set<int> _completingTaskIds = {};
@@ -51,13 +51,15 @@ class _SchedulePageState extends State<SchedulePage> {
     _scheduleApi = ScheduleApi(
       context.read<auth.ApiClient>(),
     );
+
+    // Ambil data pertama kali halaman dibuat.
+    _todayFuture = _scheduleApi.getToday();
   }
 
   @override
   void didUpdateWidget(covariant SchedulePage oldWidget) {
     super.didUpdateWidget(oldWidget);
 
-    // Jika tab Schedule dibuka kembali, ambil data terbaru dari backend.
     if (oldWidget.refreshTrigger != widget.refreshTrigger) {
       _todayFuture = _scheduleApi.getToday();
     }
@@ -267,9 +269,8 @@ class _SchedulePageState extends State<SchedulePage> {
           future: _todayFuture,
           builder: (context, snapshot) {
             // Loading state.
-            if (_todayFuture == null ||
-                (snapshot.connectionState == ConnectionState.waiting &&
-                !snapshot.hasData)) {
+            if (snapshot.connectionState == ConnectionState.waiting &&
+                !snapshot.hasData) {
               return const Center(
                 child: CircularProgressIndicator(
                   color: TanaminColors.forest,
@@ -433,60 +434,144 @@ class _SchedulePageState extends State<SchedulePage> {
   }
 
   // ==========================================
-  // HEADER TANAMIN
+  // HEADER TANAMIN (Copy from KebunPage)
   // ==========================================
 
   Widget _buildHeader() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(
-        24, 24, 24, 30,
-      ),
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            TanaminColors.deepForest,
-            TanaminColors.forest,
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.vertical(
-          bottom: Radius.circular(28),
-        ),
-      ),
-      child: const Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    return SizedBox(
+      height: 182,
+      child: Stack(
+        clipBehavior: Clip.none,
         children: [
-          Text(
-            'Tanamin',
-            style: TextStyle(
-              color: Colors.white70,
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          SizedBox(height: 12),
-          Text(
-            'Jadwal Perawatan',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 26,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          SizedBox(height: 6),
-          Text(
-            'Pastikan tanamanmu tetap terawat hari ini.',
-            style: TextStyle(
-              color: Colors.white70,
-              fontSize: 13,
+          Positioned.fill(
+            child: ClipPath(
+              clipper: _HeaderCurveClipper(),
+              child: Container(
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      TanaminColors.deepForest,
+                      TanaminColors.forest,
+                    ],
+                  ),
+                ),
+                child: Stack(
+                  children: [
+                    // Lingkaran dekorasi kanan atas.
+                    Positioned(
+                      right: -48,
+                      top: -58,
+                      child: _decorCircle(
+                        176,
+                        Colors.white.withValues(alpha: 0.06),
+                      ),
+                    ),
+
+                    // Lingkaran dekorasi kiri bawah.
+                    Positioned(
+                      left: -40,
+                      bottom: -60,
+                      child: _decorCircle(
+                        148,
+                        TanaminColors.sage.withValues(alpha: 0.16),
+                      ),
+                    ),
+
+                    // Posisi dan ukuran mengikuti KebunPage.
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        20, 16, 12, 30,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              _brandMark(),
+
+                              const SizedBox(width: 10),
+
+                              const Text(
+                                'Tanamin',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: 0.2,
+                                  color: Colors.white,
+                                ),
+                              ),
+
+                              const Spacer(),
+                            ],
+                          ),
+
+                          const SizedBox(height: 8),
+
+                          const Text(
+                            'Jadwal Perawatan',
+                            style: TextStyle(
+                              fontSize: 28,
+                              height: 1.1,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.4,
+                              color: Colors.white,
+                            ),
+                          ),
+
+                          const SizedBox(height: 6),
+
+                          Text(
+                            'Pastikan tanamanmu tetap terawat hari ini.',
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              height: 1.4,
+                              color: Colors.white.withValues(alpha: 0.82),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
         ],
       ),
     );
   }
+
+
+
+  Widget _decorCircle(double size, Color color) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: color,
+        shape: BoxShape.circle,
+      ),
+    );
+  }
+
+  Widget _brandMark() {
+    return Container(
+      width: 36,
+      height: 36,
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(11),
+      ),
+      child: const Icon(
+        Icons.eco_outlined,
+        size: 20,
+        color: Colors.white,
+      ),
+    );
+  }
+
 
   // ==========================================
   // PROGRESS CARD
@@ -815,3 +900,27 @@ class _SchedulePageState extends State<SchedulePage> {
     );
   }
 }
+
+class _HeaderCurveClipper extends CustomClipper<Path> {
+  @override
+  Path getClip(Size size) {
+    return Path()
+      ..lineTo(0, size.height - 26)
+      ..quadraticBezierTo(
+        size.width * 0.5,
+        size.height + 20,
+        size.width,
+        size.height - 26,
+      )
+      ..lineTo(size.width, 0)
+      ..close();
+  }
+
+  @override
+  bool shouldReclip(
+    covariant CustomClipper<Path> oldClipper,
+  ) {
+    return false;
+  }
+}
+
