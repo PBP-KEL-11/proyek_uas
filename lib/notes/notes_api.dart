@@ -94,13 +94,26 @@ class NotesApi {
   }
 
   Future<List<Note>> list() async {
+    // Tambahkan parameter unik agar browser tidak menggunakan
+    // respons daftar catatan yang tersimpan di cache.
+    final uri = _uri().replace(
+      queryParameters: {
+        '_refresh': DateTime.now().microsecondsSinceEpoch.toString(),
+      },
+    );
+
     final response = await sessionHttp
-        .get(_uri(), headers: await _headers())
+        .get(uri, headers: await _headers())
         .timeout(const Duration(seconds: 20));
+
     final data = _decode(response);
+
     final rows = data is List ? data : (data is Map ? data['results'] : null);
-    if (rows is! List)
+
+    if (rows is! List) {
       throw const NotesException('Format daftar catatan tidak sesuai.');
+    }
+
     return rows
         .map((e) => Note.fromJson(Map<String, dynamic>.from(e as Map)))
         .toList();

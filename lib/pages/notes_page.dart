@@ -54,10 +54,18 @@ class _JournalState extends State<_Journal> {
   String _query = '';
   String _category = '';
 
+  final TextEditingController _searchController = TextEditingController();
+
   @override
   void initState() {
     super.initState();
     _future = widget.api.list();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   // Memuat ulang data dari Django.
@@ -86,12 +94,21 @@ class _JournalState extends State<_Journal> {
     );
 
     if (changed == true && mounted) {
+      // Kembali ke kategori Semua setelah menyimpan.
+      setState(() {
+        _category = '';
+        _query = '';
+      });
+
+      _searchController.clear();
+
       _message(
         note == null
             ? 'Catatan berhasil ditambahkan.'
             : 'Catatan berhasil diperbarui.',
       );
 
+      // Ambil seluruh data terbaru dari Django.
       await _reload();
     }
   }
@@ -172,6 +189,7 @@ class _JournalState extends State<_Journal> {
 
               // SEARCH BAR
               TextField(
+                controller: _searchController,
                 style: const TextStyle(fontSize: 14),
                 onChanged: (v) {
                   setState(() {
