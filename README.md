@@ -1,147 +1,108 @@
-# 🌱 Tanamin Mobile
+# Notes / Jurnal Tanamin (Mobile)
 
-Aplikasi mobile berbasis **Flutter** untuk pengingat perawatan tanaman yang terintegrasi dengan layanan web **Tanamin (PWS)**, membantu pemula dan pecinta tanaman merawat tanamannya secara konsisten melalui jadwal otomatis dan skor **Jejak Hijau**.
+Modul Catatan & Jurnal Pribadi pada aplikasi mobile Tanamin berbasis Flutter. Modul ini memungkinkan pengguna mencatat perkembangan dan kejadian penting pada tanaman yang dimiliki, mulai dari menambahkan catatan, melihat detail, memperbarui informasi, hingga menghapus catatan. Data pada aplikasi mobile terhubung dengan backend Django melalui Django REST Framework sehingga perubahan yang dilakukan pengguna dapat tersinkronisasi dengan situs web Tanamin.
 
----
+**Penanggung jawab modul:** Rebeccaniaga Napitupulu (2506598394)
 
-## 📖 Deskripsi Aplikasi
+# Fitur
 
-**Tanamin** adalah aplikasi pengingat perawatan tanaman berbasis mobile yang membantu pemula *urban farming* dan pecinta tanaman hias agar tidak lagi kehilangan tanaman karena lupa jadwal penyiraman atau pemupukan. Banyak orang mulai tertarik berkebun di rumah, tetapi berhenti di tengah jalan karena tanamannya mati akibat jadwal perawatan yang terlewat—bukan karena kurang niat, melainkan karena tidak adanya sistem pengingat yang disesuaikan dengan kebutuhan tiap jenis tanaman.
+- Menampilkan daftar catatan tanaman yang diambil langsung dari API Django REST Framework.
+- Menampilkan informasi catatan berupa judul, nama tanaman, kategori, status, metode tanam, tanggal tanam, lokasi, isi catatan, dan foto.
+- Menambahkan catatan baru melalui halaman form.
+- Melihat detail catatan tanaman.
+- Mengedit informasi catatan yang sudah dibuat.
+- Menghapus catatan dengan konfirmasi sebelum penghapusan.
+- Memilih kategori tanaman, yaitu Sayur, Bumbu Dapur, Herbal, Bunga, Buah, dan Lainnya.
+- Memilih status pertumbuhan tanaman melalui dropdown, yaitu Planned, Seeded, Growing, Harvesting, dan Done.
+- Memilih metode tanam melalui dropdown, yaitu Indoor Start, Direct Sow, dan Transplant.
+- Memilih tanggal tanam menggunakan date picker.
+- Mengunggah foto tanaman dari perangkat dengan format JPG/PNG dan batas ukuran maksimal 2 MB.
+- Menampilkan foto asli yang tersimpan pada server Django.
+- Pencarian catatan berdasarkan judul, nama tanaman, atau lokasi.
+- Filter catatan berdasarkan kategori tanaman.
+- Menampilkan kondisi loading, data kosong, dan pesan error ketika pengambilan data dari server.
+- Menggunakan Material Design dengan navigasi antarhalaman melalui bottom navigation.
+- Menyinkronkan perubahan data antara aplikasi mobile Flutter dan situs web Tanamin melalui backend Django.
 
-Aplikasi Flutter ini menghadirkan akses mobile yang praktis ke seluruh ekosistem Tanamin, memungkinkan pengguna memantau jadwal perawatan harian langsung dari smartphone, mencatat perkembangan tanaman kapan saja, dan mempertahankan konsistensi lewat sistem gamifikasi skor **"Jejak Hijau"**. Aplikasi ini mendukung gaya hidup *Sustainable Living* pada sub-tema **Urban Farming & Biodiversity**.
+# Progress Mingguan
 
----
+## Progress Minggu 1 — Perancangan Modul dan Persiapan Struktur Flutter
 
-## 👥 Anggota Kelompok
+- Menentukan ruang lingkup modul Notes yang akan dikembangkan pada aplikasi mobile berdasarkan fitur Journal Notes yang sudah dibuat pada Proyek Tengah Semester.
+- Mempelajari kembali struktur model Note pada Django, termasuk atribut yang digunakan untuk menyimpan informasi catatan tanaman.
+- Memeriksa endpoint Django REST Framework yang tersedia untuk mendukung proses pengambilan dan pengelolaan data catatan.
+- Menyusun rancangan tampilan aplikasi mobile melalui Figma dengan menyesuaikan identitas visual Tanamin dari versi website dan referensi desain aplikasi kelompok.
+- Menentukan penggunaan Material Design sebagai pendekatan komponen antarmuka aplikasi.
+- Menyiapkan struktur folder Flutter untuk memisahkan halaman, model data, layanan API, dan komponen tampilan agar kode lebih mudah dikelola.
+- Menyiapkan model data Note pada Dart sebagai representasi data JSON yang diterima dari backend Django.
 
-| Nama | NPM |
-|---|---|
-| Finna Aprilia | 2506538110 |
-| Rebeccaniaga Napitupulu | 2506598394 |
-| Nicholas | 2506537165 |
-| Wien Muhammad Hafizhurrohman | 2506624461 |
-| Faiz Kusumadinata | 2406426196 |
+## Progress Minggu 2 — Implementasi Tampilan dan Form Catatan
 
----
+- Mengimplementasikan halaman utama Journal Notes menggunakan Flutter dengan komponen Scaffold, AppBar, Card, ListView, dan widget pendukung lainnya.
+- Membuat tampilan daftar catatan tanaman dengan informasi judul, nama tanaman, kategori, status pertumbuhan, tanggal tanam, metode tanam, lokasi, deskripsi, dan foto.
+- Membuat halaman tambah dan edit catatan menggunakan TextFormField, dropdown, date picker, serta komponen input lainnya.
+- Menambahkan pilihan kategori tanaman, status pertumbuhan (Planned, Seeded, Growing, Harvesting, Done), dan metode tanam (Indoor Start, Direct Sow, Transplant).
+- Mengimplementasikan fitur pemilihan foto menggunakan image_picker agar pengguna dapat mengambil gambar dari perangkat.
+- Menambahkan validasi input pada form untuk memastikan data yang diperlukan sudah diisi sebelum dikirimkan.
+- Menambahkan fitur pencarian berdasarkan judul, nama tanaman, dan lokasi, serta filter berdasarkan kategori.
+- Menyesuaikan tampilan dengan color palette Tanamin, penggunaan font Poppins, rounded card, jarak antarkomponen, dan ukuran elemen agar lebih nyaman digunakan pada layar mobile.
 
-## 🧩 Daftar Modul & Pembagian Kerja
+## Progress Minggu 3 — Integrasi Flutter dengan Django REST Framework
 
-Berikut adalah daftar modul yang diimplementasikan pada aplikasi Flutter beserta pembagian tanggung jawab masing-masing anggota kelompok:
+- Mengintegrasikan halaman Journal Notes dengan backend Django menggunakan mekanisme HTTP request secara asynchronous.
+- Mengimplementasikan layanan NotesApi untuk memisahkan proses komunikasi dengan server dari kode tampilan aplikasi.
+- Menghubungkan proses pengambilan daftar catatan menggunakan HTTP GET dan menampilkan respons JSON ke dalam widget Flutter.
+- Mengimplementasikan proses penambahan catatan menggunakan HTTP POST dengan pengiriman data form dan foto melalui multipart request.
+- Mengimplementasikan proses pembaruan catatan menggunakan HTTP PUT/PATCH serta penghapusan catatan menggunakan HTTP DELETE.
+- Menyesuaikan proses autentikasi menggunakan session cookie agar permintaan dari aplikasi mobile dapat dikenali oleh Django sebagai pengguna yang sedang login.
+- Memperbaiki proses komunikasi antara Flutter dan Django, termasuk penyesuaian konfigurasi alamat API, pengelolaan session cookie, CSRF, dan CORS selama pengembangan melalui Flutter Web.
+- Melakukan pengujian awal untuk memastikan data catatan yang ditambahkan atau diperbarui melalui Flutter tersimpan pada database Django.
+- Memastikan foto yang diunggah melalui aplikasi dapat ditampilkan kembali melalui URL gambar yang disediakan oleh backend.
 
-| No. | Modul | Deskripsi Fungsionalitas | Penanggung Jawab | NPM |
-|---|---|---|---|---|
-| 1 | **Autentikasi & Profil Pengguna** | Registrasi akun baru, login berbasis sesi/cookie, logout, serta melihat dan memperbarui profil pengguna. | Finna Aprilia | 2506538110 |
-| 2 | **Catatan & Jurnal Pribadi (Plant Notes)** | Pencatatan jurnal teks sederhana untuk mendokumentasikan progres pertumbuhan atau kejadian penting pada tiap tanaman. | Rebeccaniaga Napitupulu | 2506598394 |
-| 3 | **Jadwal & Pengingat Perawatan** | Mengatur interval penyiraman dan pemupukan per tanaman, tampilan halaman *"Tugas Hari Ini"*, serta pencatatan log riwayat perawatan. | Nicholas | 2506537165 |
-| 4 | **Integrasi Public API Data Tanaman** | Pencarian spesies tanaman beserta informasi kebutuhan cahaya & air dari API eksternal, pengisian otomatis rekomendasi jadwal, dan CRUD data tanaman pribadi. | Wien Muhammad Hafizhurrohman | 2506624461 |
-| 5 | **Skor Jejak Hijau, Statistik & Admin** | Sistem gamifikasi (skor dan *badge* konsistensi perawatan), tampilan statistik pribadi, serta fitur moderasi data dan pemantauan statistik global untuk Admin. | Faiz Kusumadinata | 2406426196 |
+## Progress Minggu 4 — Pengujian, Penyempurnaan UI, dan Integrasi Aplikasi Kelompok
 
----
+- Melakukan pengujian fungsional terhadap proses Create, Read, Update, dan Delete (CRUD) pada modul Journal Notes.
+- Memastikan perubahan catatan melalui aplikasi Flutter juga terlihat pada situs web Tanamin, begitu pula sebaliknya setelah data dimuat kembali.
+- Memeriksa kembali proses pengunggahan, penampilan, dan penggantian foto tanaman agar gambar yang ditampilkan sesuai dengan file yang dipilih pengguna.
+- Memperbaiki tampilan halaman daftar catatan dan form tambah/edit agar lebih konsisten dengan rancangan Figma.
+- Menyempurnakan tampilan filter kategori agar teks tidak terpotong pada ukuran layar mobile.
+- Menyesuaikan format tanggal agar lebih mudah dibaca serta merapikan jarak, ukuran teks, warna, dan background pada setiap bagian form.
+- Menyesuaikan tampilan dropdown status dan metode tanam menggunakan bottom sheet dengan indikator pilihan aktif dan ikon yang sesuai.
+- Mengintegrasikan halaman Journal Notes dengan bottom navigation aplikasi kelompok yang terdiri dari Home, Journal, Schedule, Plants, dan Greentrack.
+- Menyesuaikan kode navigasi agar modul Notes tetap terintegrasi dengan halaman milik anggota kelompok lainnya tanpa menghilangkan fungsi autentikasi.
+- Melakukan penggabungan perubahan kode dengan branch terbaru kelompok melalui Git, termasuk menyelesaikan konflik pada file konfigurasi Flutter dan dependencies.
+- Mengintegrasikan perubahan backend dari anggota kelompok lainnya, termasuk endpoint katalog tanaman dan modul jadwal, dengan tetap mempertahankan fungsionalitas API Notes.
+- Melakukan pengecekan menggunakan Flutter Analyze dan Django System Check serta pengujian ulang aplikasi melalui browser Chrome.
+- Menyiapkan perubahan kode modul untuk diunggah ke repository GitHub kelompok.
 
-## 👤 Peran Pengguna (Aktor)
+# Pengujian Modul
 
-1. **Pengguna (Member)**
-   - Melakukan registrasi dan login ke dalam aplikasi.
-   - Menambahkan, mengubah, dan menghapus koleksi tanaman pribadi (baik secara manual maupun dari rekomendasi data tanaman).
-   - Melihat daftar jadwal perawatan harian (*Tugas Hari Ini*) dan menandai tugas yang telah selesai.
-   - Membuat, membaca, mengedit, dan menghapus catatan jurnal perkembangan tanaman (*Plant Notes*).
-   - Memantau skor **Jejak Hijau**, *badge*, serta statistik konsistensi perawatan pribadi.
+Pengujian dilakukan secara bertahap untuk memastikan setiap fungsi pada modul Notes berjalan sesuai kebutuhan.
 
+- Pengujian pengambilan data catatan dari endpoint Django.
+- Pengujian penambahan catatan baru dan penyimpanan data ke database.
+- Pengujian tampilan detail catatan.
+- Pengujian perubahan informasi catatan.
+- Pengujian penghapusan catatan.
+- Pengujian pencarian dan filter kategori.
+- Pengujian pemilihan status, metode tanam, dan tanggal tanam.
+- Pengujian pengunggahan dan penampilan foto tanaman.
+- Pengujian sinkronisasi perubahan data antara Flutter dan situs web Django.
+- Pengujian tampilan responsif menggunakan Chrome pada ukuran viewport Android Compact 412 × 917 piksel.
 
----
+# AI Disclosure
 
-## 🔄 Alur Pengintegrasian Data (Flutter ↔ Django PWS)
+Saya menggunakan AI sebagai alat bantu selama proses pengembangan modul Notes, terutama untuk memahami integrasi antara Flutter dan Django REST Framework, menyusun struktur kode, membantu implementasi widget, serta mengidentifikasi penyebab error ketika aplikasi berkomunikasi dengan backend.
 
-Aplikasi mobile **Tanamin (Flutter)** terhubung langsung dengan situs web **Tanamin** dari Proyek Tengah Semester (PTS) yang di-deploy pada **PWS (Pacil Web Service)** menggunakan arsitektur *client-server* melalui **Web Service Django / Django REST Framework (DRF)** dengan pertukaran data berformat **JSON**.
+AI juga membantu memberikan gambaran awal mengenai penggunaan asynchronous request, pengolahan respons JSON, pengelolaan session cookie, serta penyusunan komponen antarmuka seperti form, dropdown, date picker, dan tampilan daftar catatan. Dalam proses integrasi, AI digunakan untuk membantu memahami konfigurasi CORS dan CSRF serta menyelesaikan permasalahan yang muncul selama pengujian aplikasi.
 
-### 1. Mekanisme Autentikasi & Manajemen Sesi (`pbp_django_auth`)
-- Aplikasi Flutter menggunakan paket `pbp_django_auth` (`CookieRequest`) untuk berkomunikasi dengan *endpoint* autentikasi pada server Django di PWS.
-- Saat pengguna melakukan **Login** atau **Register** di Flutter, aplikasi mengirimkan kredensial melalui HTTP `POST` ke *endpoint* autentikasi Django (misalnya `/auth/login/` atau `/api/auth/login/`).
-- Server Django memvalidasi kredensial dan mengembalikan respons JSON beserta *session cookie* (`sessionid` dan `csrftoken`).
-- `CookieRequest` menyimpan *cookie* sesi tersebut secara lokal di perangkat sehingga setiap permintaan HTTP berikutnya otomatis menyertakan identitas dan hak akses pengguna (*Member* atau *Admin*).
+Beberapa penyesuaian tetap saya lakukan sendiri berdasarkan struktur proyek kelompok dan hasil pengujian. Saya menyesuaikan tampilan Journal Notes agar tetap mengikuti desain website Tanamin dan rancangan Figma, termasuk pengaturan warna, ukuran teks, card, filter kategori, serta bottom navigation yang digunakan bersama oleh seluruh anggota kelompok.Saya juga melakukan pengujian secara langsung melalui browser untuk memastikan proses login, pengambilan data, penambahan, pengeditan, penghapusan, dan sinkronisasi catatan berjalan sesuai harapan. Selama proses penggabungan kode dengan anggota kelompok, saya turut melakukan pemeriksaan dan penyesuaian agar perubahan pada modul Notes tidak mengganggu modul lainnya.Secara keseluruhan, AI digunakan sebagai pendamping dalam memahami dan mengembangkan implementasi awal, sedangkan penyesuaian kode, pengujian fungsional, serta keputusan akhir mengenai tampilan dan integrasi modul dilakukan berdasarkan kebutuhan proyek dan hasil pengujian yang saya lakukan.
 
-### 2. Pertukaran Data CRUD (JSON Serialization)
-- **Pengambilan Data (`GET`):** Saat membuka halaman daftar tanaman, jadwal hari ini, catatan (*Plant Notes*), atau statistik skor Jejak Hijau, aplikasi Flutter mengirimkan permintaan HTTP `GET` ke *endpoint* JSON/DRF di server PWS. Server mengembalikan respons JSON yang kemudian di-*parse* menjadi objek model Dart (menggunakan `fromJson`).
-- **Pembuatan, Pembaruan, & Penghapusan Data (`POST` / `PUT` / `DELETE`):** Saat pengguna menambah tanaman baru, menandai jadwal siram/pupuk selesai, atau menulis catatan jurnal, Flutter mengonversi input pengguna menjadi payload JSON (`toJson`) dan mengirimkannya ke *endpoint* terkait di Django. Server memvalidasi data, memperbarui basis data, menghitung ulang skor **Jejak Hijau** jika relevan, dan mengembalikan status keberhasilan beserta data terbaru dalam format JSON.
-
-### 3. Integrasi Data Spesies Tanaman (Public API)
-- Untuk modul pencarian jenis tanaman, aplikasi Flutter mengakses *endpoint* pencarian pada backend Django PWS (yang bertindak sebagai *proxy* maupun penyedia data *seeding* dari **Perenual Plant API**).
-- Hasil pencarian berupa informasi kebutuhan air dan cahaya dikirimkan dalam format JSON ke Flutter untuk mengisi formulir jadwal perawatan tanaman secara otomatis.
-
-### 4. Sinkronisasi Lintas Platform
-- Karena aplikasi Flutter dan situs web Tanamin di PWS mengakses **basis data dan backend Django yang sama**, setiap perubahan data yang dilakukan melalui aplikasi mobile (seperti menyelesaikan jadwal penyiraman atau menambah catatan baru) akan langsung tersinkronisasi dan terlihat secara *real-time* ketika pengguna membuka situs web Tanamin di browser, begitu pula sebaliknya.
-
----
-
-## 🔄 Endpoint (Flutter ↔ Django PWS)
-## Katalog Plant
-
-| Method | Endpoint | Deskripsi | Auth |
-|---|---|---|---|
-| GET | `/api/plants/` | List katalog tanaman | Tidak |
-| POST | `/api/plants/` | Tambah tanaman ke katalog | Ya |
-| GET | `/api/plants/<id>/` | Detail tanaman | Tidak |
-| PUT/PATCH | `/api/plants/<id>/` | Update tanaman | Ya |
-| DELETE | `/api/plants/<id>/` | Hapus tanaman | Ya |
-
-## Kebun User (GardenPlant)
-| Method | Endpoint | Deskripsi | Auth |
-|---|---|---|---|
-| GET | `/api/plants/garden/` | List tanaman milik user | Ya |
-| POST | `/api/plants/garden/` | Tambah tanaman ke kebun | Ya |
-| GET | `/api/plants/garden/<id>/` | Detail tanaman di kebun | Ya |
-| PUT/PATCH | `/api/plants/garden/<id>/` | Update tanaman di kebun | Ya |
-| DELETE | `/api/plants/garden/<id>/` | Hapus tanaman dari kebun | Ya |
-
-
-## Autentikasi
-
-| Method | Endpoint | Deskripsi | Auth |
-|---|---|---|---|
-| POST | `/api/auth/register/` | Daftar akun baru | Tidak |
-| POST | `/api/auth/login/` | Masuk | Tidak |
-| POST | `/api/auth/logout/` | Keluar | Ya |
-| GET | `/api/auth/me/` | Profil user yang sedang login | Ya |
-| PATCH | `/api/auth/me/` | Edit profil dan foto (`multipart`) | Ya |
-
-## Catatan & Jurnal (Notes)
-
-| Method | Endpoint | Deskripsi | Auth |
-|---|---|---|---|
-| GET | `/api/notes/` | Mengambil daftar catatan milik user yang sedang login | Ya |
-| POST | `/api/notes/` | Menambahkan catatan baru | Ya |
-| GET | `/api/notes/<id>/` | Mengambil detail satu catatan | Ya |
-| PUT/PATCH | `/api/notes/<id>/` | Memperbarui catatan | Ya |
-| DELETE | `/api/notes/<id>/` | Menghapus catatan | Ya |
-
-## Model Jadwal & Pengingat
-
-| Method | Endpoint | Deskripsi | Auth |
-|---|---|---|---|
-| GET | `/api/schedules/today/` | Mengambil informasi tugas harian dan pengingat | Ya |
-| GET | `/api/schedules/tasks/` | Informasi terkait status keseluruhan tugas | Ya |
-| GET | `/api/schedules/tasks/<id>/` | Informasi terkait tugas tersebut | Ya |
-| POST | `/api/schedules/tasks/<id>/complete/` | Menambahkan rincian tugas yang diselesaikan yang akan ditampilkan di log | Ya |
-| GET | `/api/schedules/logs/` | Menampilkan log tugas dan kegiatan yang sudah diselesaikan | Ya |
-| GET | `/api/schedules/summary/` | Menampilkan status "missed_streak" atau incomplete daily tasks | Ya |
-
-## Jejak Hijau (Green Track)
-
-| Method | Endpoint | Deskripsi | Auth |
-|---|---|---|---|
-| GET | `/api/users/` | Mengambil daftar pengguna dan tanaman mereka (khusus admin). | Admin |
-| GET | `/api/users/<id>/` | Mengambil daftar tanaman-tanaman yang dimiliki pengguna beserta detail dari tanaman masing-masing. | Admin |
-| GET | `/api/greentrack/<id>/` | Mengambil detail akun gamifikasi pengguna berupa nama Green Track, deskripsi, level, pertumbuhan XP, dan badge. | Ya |
-| POST | `/api/greentrack/` | Menciptakan Green Track pengguna. | Ya |
-| GET | `/api/greentrack/` | Mengambil daftar pengguna yang sudah terdaftar dalam Green Track (khusus admin). | Admin |
-| PUT/PATCH | `/api/greentrack/<id>/` | Mengubah nama dan deskripsi Green Track pengguna. | Ya |
-| DELETE | `/api/greentrack/<id>/` | Menghapus Green Track pengguna. | Ya |
-
-## Repositori Terkait
-Website Django (Proyek Tengah Semester): PBP-KEL-11/proyek_uas
-
-Deployment  : https://finna-aprilia-tanamin.pws.cs.ui.ac.id/
-
-Figma       : https://www.figma.com/design/j82eWWQCxSITsLjcN6qlyx/Proyek-UAS-PBP---Kelas-E---Kelompok-11?node-id=0-1&p=f&t=ugmV3UEY3Ot3DrgW-0
-
-APK         : Coming Soon
+# Referensi
+- Django REST Framework: https://www.django-rest-framework.org/
+- Flutter Documentation: https://docs.flutter.dev/
+- Flutter Navigation and Routing: https://docs.flutter.dev/ui/navigation
+- Flutter Networking: https://docs.flutter.dev/cookbook/networking
+- Tutorial 07: Django REST Framework.
+- Tutorial 09: Flutter Navigation, Layouts, Forms, and Input Elements.
+- Tutorial 10: Flutter Backend Integration, Authentication, and CI/CD.
