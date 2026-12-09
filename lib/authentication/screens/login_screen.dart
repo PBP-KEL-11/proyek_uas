@@ -67,7 +67,7 @@ class _LoginPageState extends State<LoginPage> {
     } catch (_) {
       if (!mounted) return;
       _showMessage(
-        'Tidak dapat terhubung ke server. Periksa koneksi dan alamat API.',
+        'Login gagal. Periksa koneksi dan coba lagi.',
         isError: true,
       );
     } finally {

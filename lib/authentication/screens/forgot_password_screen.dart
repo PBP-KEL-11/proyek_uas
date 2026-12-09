@@ -51,7 +51,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
     } catch (_) {
       if (!mounted) return;
       _showMessage(
-        'Tidak dapat terhubung ke server. Periksa koneksi dan alamat API.',
+        'Gagal mereset password. Periksa koneksi dan coba lagi.',
         isError: true,
       );
     } finally {
