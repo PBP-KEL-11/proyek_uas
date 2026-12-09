@@ -3,6 +3,7 @@ import 'package:http/http.dart' as http;
 import 'package:proyek_uas/authentication/services/session_http.dart';
 import 'package:proyek_uas/dashboard/models/greentrack.dart';
 import 'package:proyek_uas/config.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class ApiException implements Exception {
   const ApiException(this.statusCode, this.message);
@@ -24,7 +25,7 @@ class ApiClient {
 
   Future<List<Greentrack>> getGreentrack() async {
     final response = await _client.get(
-      _uri('api/dashboard/'),
+      _uri('api/v1/dashboard/'),
       headers: const {'Accept':'application/json'}
     );
     _ensureSuccess(response);
@@ -32,19 +33,33 @@ class ApiClient {
     return decoded.map((item) => Greentrack.fromJson(item as Map<String, dynamic>)).toList();
   }
 
-  Future<Greentrack> greentrackDetails(String userID) async {
+  Future<Greentrack> greentrackDetails() async {
+    final getUserID = await SharedPreferences.getInstance();
+    final String? userID = getUserID.getString('user_id'); 
     final response = await sessionHttp.get(
-      _uri('$userID/'),
+      _uri('api/v1/$userID/'),
       headers: const {'Accept':'application/json'}
       );
       return Greentrack.fromJson(Map<String, dynamic>.from(jsonDecode(response.body) as Map));
   }
 
-  Future<Greentrack> createGreentrack(Greentrack greentrack) async {
+  
+
+  Future<Greentrack> createGreentrack({required String nickname, required description}) async {
+    final body ={
+      "greentrack_nickname": nickname,
+      "greentrack_description": description,
+      "current_xp":0,
+      "xp_max":250,
+      "level_number":1,
+      "current_level": "Novice Gardener",
+      "active_badge": "Tidak Ada Badge Aktif",
+    };
+    
     final response = await _client.post(
       _uri('api/dashboard/'),
       headers: const {'Accept':'application/json'},
-      body: jsonEncode(greentrack.toJson()),
+      body: body,
     );
     _ensureSuccess(response);
     final decoded = jsonDecode(response.body);

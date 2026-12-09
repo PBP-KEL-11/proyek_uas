@@ -9,12 +9,14 @@ void main() {
 
 class DashboardPage extends StatelessWidget {
   const DashboardPage({super.key});
-
    
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      home: GreentrackDetails(),
+    return MultiProvider( 
+      providers:[Provider.value(value: ApiClient())],
+      child: MaterialApp(
+        home: GreentrackDetails(),
+        )
       );
   }
 }

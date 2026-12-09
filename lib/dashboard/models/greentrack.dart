@@ -27,8 +27,8 @@ class Greentrack {
   );
   factory Greentrack.fromJson(Map<String, dynamic> json) => Greentrack(
       id: (json['user'] ?? '').toString(),
-      greentrackNickname: (json['nickname'] ?? '').toString(),
-      greentrackDescription: (json['description'] ?? '').toString(),
+      greentrackNickname: (json['greentrack_nickname'] ?? '').toString(),
+      greentrackDescription: (json['greentrack_description'] ?? '').toString(),
       currentXP: (json['current_xp'] as num?)?.toInt() ?? 0,
       xpMax: (json['xp_max'] as num?)?.toInt() ?? 0,
       levelNumber: (json['level_number'] as num?)?.toInt() ?? 0,
@@ -38,8 +38,8 @@ class Greentrack {
 
   Map<String, dynamic> toJson() => {
       'id':id,
-      'nickname':greentrackNickname,
-      'description':greentrackDescription,
+      'greentrack_nickname':greentrackNickname,
+      'greentrack_description':greentrackDescription,
       'current_xp':currentXP,
       'xp_max':xpMax,
       'level_number':levelNumber,
