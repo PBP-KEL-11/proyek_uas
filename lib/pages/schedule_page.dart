@@ -487,25 +487,28 @@ class _SchedulePageState extends State<SchedulePage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(
-                            children: [
-                              _brandMark(),
-
-                              const SizedBox(width: 10),
-
-                              const Text(
-                                'Tanamin',
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                  letterSpacing: 0.2,
-                                  color: Colors.white,
+                          SizedBox(
+                            height: 48, // Samakan dengan tinggi Row di KebunPage.
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: [
+                                _brandMark(),
+                                const SizedBox(width: 10),
+                                const Text(
+                                  'Tanamin',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    letterSpacing: 0.2,
+                                    color: Colors.white,
+                                  ),
                                 ),
-                              ),
-
-                              const Spacer(),
-                            ],
+                                const Spacer(),
+                              ],
+                            ),
                           ),
+
+                          const SizedBox(height: 8),
 
                           const SizedBox(height: 8),
 
