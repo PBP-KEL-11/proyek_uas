@@ -144,4 +144,4 @@ Deployment  : https://finna-aprilia-tanamin.pws.cs.ui.ac.id/
 
 Figma       : https://www.figma.com/design/j82eWWQCxSITsLjcN6qlyx/Proyek-UAS-PBP---Kelas-E---Kelompok-11?node-id=0-1&p=f&t=ugmV3UEY3Ot3DrgW-0
 
-APK         : Coming Soon
+APK         : https://github.com/PBP-KEL-11/proyek_uas/releases/tag/Tanamin
