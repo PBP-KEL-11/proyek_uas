@@ -88,8 +88,9 @@ class _MainPageState extends State<MainPage> {
   static const Color mint = Color(0xFFE9FFED);
 
   int _selectedIndex = 0;
-
+  int _scheduleRefreshTrigger = 0;
   final ValueNotifier<int> _gardenRefresh = ValueNotifier<int>(0);
+  
 
   late final List<Widget> _pages = [
     KebunPage(
@@ -97,7 +98,9 @@ class _MainPageState extends State<MainPage> {
       onExplorePlants: () => _onDestinationSelected(3),
     ),
     const NotesPage(),
-    const SchedulePage(),
+    SchedulePage(
+      refreshTrigger: _scheduleRefreshTrigger,
+    ),
     PlantPage(
       onGardenChanged: () => _gardenRefresh.value++,
       onOpenGarden: () => _onDestinationSelected(0),
