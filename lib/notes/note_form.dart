@@ -11,7 +11,17 @@ class NoteFormPage extends StatefulWidget {
   final NotesApi api;
   final Note? note;
 
-  const NoteFormPage({super.key, required this.api, this.note});
+  /// Saat diisi, catatan otomatis menempel ke tanaman kebun ini.
+  final int? gardenPlantId;
+  final String? gardenPlantName;
+
+  const NoteFormPage({
+    super.key,
+    required this.api,
+    this.note,
+    this.gardenPlantId,
+    this.gardenPlantName,
+  });
 
   @override
   State<NoteFormPage> createState() => _NoteFormPageState();
@@ -36,19 +46,23 @@ class _NoteFormPageState extends State<NoteFormPage> {
   bool _saving = false;
   String? _photoError;
 
+  bool get _bound => widget.gardenPlantId != null;
+
   @override
   void initState() {
     super.initState();
 
     final n = widget.note;
 
-    _plant = TextEditingController(text: n?.plantName);
+    _plant = TextEditingController(
+      text: n?.plantName ?? widget.gardenPlantName ?? '',
+    );
     _title = TextEditingController(text: n?.title);
     _location = TextEditingController(text: n?.location);
     _content = TextEditingController(text: n?.content);
 
-    _category = n?.category ?? 'sayur';
-    _status = n?.status ?? 'planned';
+    _category = n?.category ?? (_bound ? 'lainnya' : 'sayur');
+    _status = n?.status ?? (_bound ? 'growing' : 'planned');
     _method = n?.plantingMethod ?? 'direct_sow';
 
     _date = DateTime.tryParse(n?.plantedDate ?? '') ?? DateTime.now();
@@ -225,7 +239,9 @@ class _NoteFormPageState extends State<NoteFormPage> {
 
     final valid = _key.currentState!.validate();
 
-    final needsPhoto = _photo == null && widget.note?.image?.isNotEmpty != true;
+    // Catatan yang menempel ke tanaman boleh tanpa foto.
+    final needsPhoto =
+        !_bound && _photo == null && widget.note?.image?.isNotEmpty != true;
 
     if (needsPhoto) {
       setState(() {
@@ -252,6 +268,7 @@ class _NoteFormPageState extends State<NoteFormPage> {
           plantedDate: _iso,
           location: _location.text.trim(),
           content: _content.text.trim(),
+          gardenPlantId: widget.gardenPlantId ?? widget.note?.gardenPlantId,
         ),
         editing: widget.note != null,
         photo: _photo,
@@ -282,6 +299,7 @@ class _NoteFormPageState extends State<NoteFormPage> {
     TextEditingController controller, {
     int? maxLength,
     int lines = 1,
+    bool required = true,
   }) {
     return TextFormField(
       controller: controller,
@@ -296,6 +314,7 @@ class _NoteFormPageState extends State<NoteFormPage> {
         floatingLabelBehavior: FloatingLabelBehavior.always,
       ),
       validator: (value) {
+        if (!required) return null;
         if (value == null || value.trim().isEmpty) {
           return '$label wajib diisi.';
         }
@@ -354,13 +373,15 @@ class _NoteFormPageState extends State<NoteFormPage> {
                       title: 'Detail Catatan',
                       child: Column(
                         children: [
-                          _field(
-                            'Nama tanaman',
-                            'Contoh: Cabai Rawit',
-                            _plant,
-                            maxLength: 100,
-                          ),
-                          const SizedBox(height: 12),
+                          if (!_bound) ...[
+                            _field(
+                              'Nama tanaman',
+                              'Contoh: Cabai Rawit',
+                              _plant,
+                              maxLength: 100,
+                            ),
+                            const SizedBox(height: 12),
+                          ],
                           _field(
                             'Judul catatan',
                             'Contoh: Daun pertama keluar',
@@ -448,9 +469,12 @@ class _NoteFormPageState extends State<NoteFormPage> {
                         children: [
                           _field(
                             'Lokasi tanaman',
-                            'Contoh: Balkon, Jendela Dapur',
+                            _bound
+                                ? 'Opsional untuk catatan tanaman'
+                                : 'Contoh: Balkon, Jendela Dapur',
                             _location,
                             maxLength: 100,
+                            required: !_bound,
                           ),
                           const SizedBox(height: 12),
                           _field(
@@ -465,7 +489,7 @@ class _NoteFormPageState extends State<NoteFormPage> {
 
                     // FOTO TANAMAN
                     NoteSection(
-                      title: 'Foto Tanaman',
+                      title: _bound ? 'Foto (opsional)' : 'Foto Tanaman',
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
@@ -499,10 +523,12 @@ class _NoteFormPageState extends State<NoteFormPage> {
                             ),
                           ),
 
-                          const Text(
-                            'JPG atau PNG, maksimal 2 MB',
+                          Text(
+                            _bound
+                                ? 'Opsional — JPG atau PNG, maksimal 2 MB'
+                                : 'JPG atau PNG, maksimal 2 MB',
                             textAlign: TextAlign.center,
-                            style: TextStyle(fontSize: 12),
+                            style: const TextStyle(fontSize: 12),
                           ),
 
                           if (_photoError != null)
