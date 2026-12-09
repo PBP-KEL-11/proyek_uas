@@ -3,7 +3,7 @@ import 'package:http/http.dart' as http;
 import 'package:proyek_uas/authentication/services/session_http.dart';
 import 'package:proyek_uas/dashboard/models/greentrack.dart';
 import 'package:proyek_uas/config.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:proyek_uas/authentication/services/api_client.dart' as auth;
 
 class ApiException implements Exception {
   const ApiException(this.statusCode, this.message);
@@ -15,17 +15,17 @@ class ApiException implements Exception {
 }
 
 class ApiClient {
-  ApiClient({http.Client? client, this.baseUrl = apiBaseUrl})
-  : _client = client ?? http.Client();
+  ApiClient(this.authApi);
 
-  final http.Client _client;
-  final String baseUrl;
-
+  final auth.ApiClient authApi;
+  String get baseUrl =>
+      apiBaseUrl.replaceFirst(RegExp(r'/+$'), '');
+  
   Uri _uri(String path) => Uri.parse('$baseUrl$path');
 
-  Future<List<Greentrack>> getGreentrack() async {
-    final response = await _client.get(
-      _uri('api/v1/dashboard/'),
+  Future<List<Greentrack>> getGreentrackList() async {
+    final response = await sessionHttp.get(
+      _uri('/dashboard/api/v1/dashboard/'),
       headers: const {'Accept':'application/json'}
     );
     _ensureSuccess(response);
@@ -33,11 +33,9 @@ class ApiClient {
     return decoded.map((item) => Greentrack.fromJson(item as Map<String, dynamic>)).toList();
   }
 
-  Future<Greentrack> greentrackDetails() async {
-    final getUserID = await SharedPreferences.getInstance();
-    final String? userID = getUserID.getString('user_id'); 
+  Future<Greentrack> greentrackDetails(String userID) async {
     final response = await sessionHttp.get(
-      _uri('api/v1/$userID/'),
+      _uri('/dashboard/api/v1/dashboard/$userID/'),
       headers: const {'Accept':'application/json'}
       );
       return Greentrack.fromJson(Map<String, dynamic>.from(jsonDecode(response.body) as Map));
@@ -45,7 +43,7 @@ class ApiClient {
 
   
 
-  Future<Greentrack> createGreentrack({required String nickname, required description}) async {
+  Future<void> createGreentrack({required String nickname, required description}) async {
     final body ={
       "greentrack_nickname": nickname,
       "greentrack_description": description,
@@ -56,8 +54,8 @@ class ApiClient {
       "active_badge": "Tidak Ada Badge Aktif",
     };
     
-    final response = await _client.post(
-      _uri('api/dashboard/'),
+    final response = await sessionHttp.post(
+      _uri('dashboard/api/dashboard/'),
       headers: const {'Accept':'application/json'},
       body: body,
     );
