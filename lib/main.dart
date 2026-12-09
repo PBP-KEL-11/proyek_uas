@@ -12,6 +12,8 @@ import 'authentication/services/api_client.dart';
 import 'authentication/services/auth_state.dart';
 import 'authentication/screens/login_screen.dart';
 
+import 'dashboard/dashboard.dart';
+
 void main() {
   final api = ApiClient();
 
@@ -69,7 +71,7 @@ class _MainPageState extends State<MainPage> {
     NotesPage(),
     SchedulePage(),
     PlantPage(),
-    GreenTrack(),
+    DashboardPage(),
   ];
 
   void _onDestinationSelected(int index) {

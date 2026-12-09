@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'package:proyek_uas/authentication/services/session_http.dart';
 import 'package:proyek_uas/dashboard/models/greentrack.dart';
 import 'package:proyek_uas/config.dart';
 
@@ -29,6 +30,14 @@ class ApiClient {
     _ensureSuccess(response);
     final decoded = jsonDecode(response.body) as List<dynamic>;
     return decoded.map((item) => Greentrack.fromJson(item as Map<String, dynamic>)).toList();
+  }
+
+  Future<Greentrack> greentrackDetails(String userID) async {
+    final response = await sessionHttp.get(
+      _uri('$userID/'),
+      headers: const {'Accept':'application/json'}
+      );
+      return Greentrack.fromJson(Map<String, dynamic>.from(jsonDecode(response.body) as Map));
   }
 
   Future<Greentrack> createGreentrack(Greentrack greentrack) async {
