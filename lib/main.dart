@@ -88,18 +88,28 @@ class _MainPageState extends State<MainPage> {
   static const Color mint = Color(0xFFE9FFED);
 
   int _selectedIndex = 0;
-  // Counter untuk memicu reload Schedule setiap kali tab dibuka.
-  int _scheduleRefreshTrigger = 0;
 
-  List<Widget> get _pages => [
-    const KebunPage(),
-    const NotesPage(),
-    SchedulePage(
-      refreshTrigger: _scheduleRefreshTrigger,
+  final ValueNotifier<int> _gardenRefresh = ValueNotifier<int>(0);
+
+  late final List<Widget> _pages = [
+    KebunPage(
+      refreshSignal: _gardenRefresh,
+      onExplorePlants: () => _onDestinationSelected(3),
     ),
-    const PlantPage(),
+    const NotesPage(),
+    const SchedulePage(),
+    PlantPage(
+      onGardenChanged: () => _gardenRefresh.value++,
+      onOpenGarden: () => _onDestinationSelected(0),
+    ),
     const GreenTrack(),
   ];
+
+  @override
+  void dispose() {
+    _gardenRefresh.dispose();
+    super.dispose();
+  }
 
   void _onDestinationSelected(int index) {
     setState(() {
@@ -108,6 +118,9 @@ class _MainPageState extends State<MainPage> {
         _scheduleRefreshTrigger++;
       }
     });
+    if (index == 0) {
+      _gardenRefresh.value++;
+    }
   }
 
   @override
@@ -167,7 +180,7 @@ class _MainPageState extends State<MainPage> {
             NavigationDestination(
               icon: Icon(Icons.home_outlined),
               selectedIcon: Icon(Icons.home_rounded),
-              label: 'Home',
+              label: 'Kebun',
             ),
 
             NavigationDestination(

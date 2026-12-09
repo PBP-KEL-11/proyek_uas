@@ -63,16 +63,6 @@ class PlantApi {
     return PlantDetail.fromJson(Map<String, dynamic>.from(data as Map));
   }
 
-  /// Tambah tanaman ke kebun lewat species_id Perenual.
-  /// Mengembalikan `true` kalau benar-benar baru ditambahkan.
-  Future<bool> addToGarden(int speciesId) async {
-    final data = await _client.post(
-      '/api/plants/garden/add/',
-      body: {'species_id': speciesId},
-    );
-    return data is Map && data['created'] == true;
-  }
-
   Future<Map<String, dynamic>> getById(int id) async {
     final data = await _client.get('/api/plants/$id/');
     return Map<String, dynamic>.from(data);

@@ -56,7 +56,7 @@ class _LoginPageState extends State<LoginPage> {
       );
 
       if (!mounted) return;
-      _showMessage('Login berhasil. Selamat datang, ${auth.user?['username']}!');
+      _showMessage('Login berhasil. Selamat datang, ${auth.user?.greetingName}!');
 
       
     } on ApiException catch (e) {

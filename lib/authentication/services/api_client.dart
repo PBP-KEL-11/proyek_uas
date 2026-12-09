@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:proyek_uas/config.dart';
 import 'session_http.dart';
@@ -58,6 +59,8 @@ class ApiClient {
     if (!cookieRequest.loggedIn || response is! Map || response['user'] is! Map) {
       throw const ApiException(401,'Username atau password salah.');
     }
+    // login() di Django merotasi token CSRF, jadi ambil token yang baru.
+    await _nativeCsrf();
     return Map<String,dynamic>.from(response);
   }
 
@@ -115,10 +118,66 @@ class ApiClient {
     if (response is! Map || response['user'] is! Map) {
       throw ApiException(400, _firstFormError(response));
     }
+    await _nativeCsrf();
     return Map<String, dynamic>.from(response);
   }
 
-  String _firstFormError(dynamic data) {
+  /// PATCH /api/auth/me/ — perbarui data profil user yang sedang login.
+  Future<Map<String, dynamic>> updateProfile(Map<String, String> fields) async {
+    final int status;
+    final dynamic data;
+
+    if (kIsWeb) {
+      final csrf = await _webCsrf();
+      final r = await sessionHttp.patch(
+        _uri('me'),
+        headers: {'Accept': 'application/json', 'X-CSRFToken': csrf},
+        body: fields,
+      ).timeout(const Duration(seconds: 20));
+      status = r.statusCode;
+      data = _decode(r.bodyBytes);
+    } else {
+      await _nativeCsrf();
+      final headers = Map<String, String>.from(cookieRequest.headers)
+        ..removeWhere((k, _) => k.toLowerCase() == 'content-type');
+      headers['Accept'] = 'application/json';
+      final r = await http
+          .patch(_uri('me'), headers: headers, body: fields)
+          .timeout(const Duration(seconds: 20));
+      status = r.statusCode;
+      data = _decode(r.bodyBytes);
+    }
+
+    if (status == 400) {
+      throw ApiException(
+        400,
+        _firstFormError(data, fallback: 'Gagal memperbarui profil. Periksa data yang dimasukkan.'),
+      );
+    }
+    if (status == 401 || status == 403) {
+      throw ApiException(status, 'Sesi berakhir atau token tidak valid. Coba login ulang.');
+    }
+    if (status != 200) {
+      throw ApiException(status, 'Gagal memperbarui profil (HTTP $status).');
+    }
+    if (data is! Map || data['user'] is! Map) {
+      throw const ApiException(400, 'Respons profil tidak sesuai format.');
+    }
+    return Map<String, dynamic>.from(data);
+  }
+
+  dynamic _decode(List<int> bytes) {
+    try {
+      return jsonDecode(utf8.decode(bytes));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  String _firstFormError(
+    dynamic data, {
+    String fallback = 'Registrasi gagal. Periksa data yang dimasukkan.',
+  }) {
     if (data is Map) {
       final errors = data['errors'];
       if (errors is Map) {
@@ -132,6 +191,6 @@ class ApiClient {
         }
       }
     }
-    return 'Registrasi gagal. Periksa data yang dimasukkan.';
+    return fallback;
   }
 }

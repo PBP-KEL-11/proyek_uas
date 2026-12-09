@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:proyek_uas/authentication/services/api_client.dart';
+import 'package:proyek_uas/profile/models/user.dart';
 
 /// Holds the logged-in user for the current session.
 /// The session cookie itself lives inside [ApiClient].
@@ -7,15 +8,18 @@ class AuthState extends ChangeNotifier {
   AuthState(this._apiClient);
 
   final ApiClient _apiClient;
-  Map<String, dynamic>? _user;
+  User? _user;
 
-  /// User data from the server (id, username, email, first_name, ...).
-  Map<String, dynamic>? get user => _user;
+  /// User yang sedang login, atau null kalau belum login.
+  User? get user => _user;
   bool get isLoggedIn => _user != null;
+
+  User _parseUser(Map<String, dynamic> data) =>
+      User.fromJson(Map<String, dynamic>.from(data['user'] as Map));
 
   Future<void> login(String username, String password) async {
     final data = await _apiClient.login(username, password);
-    _user = Map<String, dynamic>.from(data['user'] as Map);
+    _user = _parseUser(data);
     notifyListeners();
   }
 
@@ -47,7 +51,24 @@ class AuthState extends ChangeNotifier {
       password1: password1,
       password2: password2,
     );
-    _user = Map<String, dynamic>.from(data['user'] as Map);
+    _user = _parseUser(data);
+    notifyListeners();
+  }
+
+  /// Perbarui profil lewat PATCH /api/auth/me/ lalu simpan hasilnya.
+  Future<void> updateProfile({
+    required String username,
+    required String email,
+    required String firstName,
+    required String lastName,
+  }) async {
+    final data = await _apiClient.updateProfile({
+      'username': username,
+      'email': email,
+      'first_name': firstName,
+      'last_name': lastName,
+    });
+    _user = _parseUser(data);
     notifyListeners();
   }
 }
