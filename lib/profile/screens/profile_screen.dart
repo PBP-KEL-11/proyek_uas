@@ -208,7 +208,7 @@ class _ProfilePageState extends State<ProfilePage> {
         ],
       ),
     );
-    if (confirmed != true) return;
+    if (!mounted || confirmed != true) return;
 
     final navigator = Navigator.of(context);
     setState(() => _saving = true);
