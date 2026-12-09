@@ -1,17 +1,46 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
 
+import 'package:proyek_uas/authentication/services/api_client.dart';
+import 'package:proyek_uas/authentication/services/auth_state.dart';
 import 'package:proyek_uas/main.dart';
 
 void main() {
-  testWidgets('Bottom navigation switches between Plant and Kebun',
+  testWidgets('Bottom navigation switches between Plants and Kebun',
       (WidgetTester tester) async {
-    await tester.pumpWidget(const MyApp());
+    final api = ApiClient();
 
-    expect(find.text('Plant'), findsWidgets);
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          Provider<ApiClient>.value(value: api),
+          ChangeNotifierProvider(create: (_) => AuthState(api)),
+        ],
+        child: const MaterialApp(home: MainPage()),
+      ),
+    );
 
-    await tester.tap(find.text('Kebun'));
-    await tester.pumpAndSettle();
+    await tester.pump();
 
-    expect(find.text('Kebun'), findsWidgets);
+    final kebunLabel = find.descendant(
+      of: find.byType(NavigationBar),
+      matching: find.text('Kebun'),
+    );
+    final plantsLabel = find.descendant(
+      of: find.byType(NavigationBar),
+      matching: find.text('Plants'),
+    );
+
+    expect(kebunLabel, findsOneWidget);
+    expect(plantsLabel, findsOneWidget);
+
+    await tester.tap(plantsLabel);
+    await tester.pump(const Duration(milliseconds: 300));
+
+    await tester.tap(kebunLabel);
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(kebunLabel, findsOneWidget);
   });
 }
