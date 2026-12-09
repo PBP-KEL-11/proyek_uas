@@ -13,8 +13,6 @@ import 'pages/green_track.dart';
 import 'authentication/services/api_client.dart';
 import 'authentication/services/auth_state.dart';
 
-import 'dashboard/dashboard.dart';
-
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
 
