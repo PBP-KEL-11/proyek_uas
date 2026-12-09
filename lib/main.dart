@@ -1,9 +1,8 @@
 
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
+import 'package:proyek_uas/splash/splash_screen.dart';
 
 import 'pages/kebun_page.dart';
 import 'pages/plant_page.dart';
@@ -13,7 +12,6 @@ import 'pages/green_track.dart';
 
 import 'authentication/services/api_client.dart';
 import 'authentication/services/auth_state.dart';
-import 'authentication/screens/login_screen.dart';
 
 import 'dashboard/dashboard.dart';
 
@@ -71,9 +69,7 @@ class MyApp extends StatelessWidget {
         ),
         scaffoldBackgroundColor: const Color(0xFFE9FFED),
       ),
-      home: context.watch<AuthState>().isLoggedIn
-          ? const MainPage()
-          : const LoginPage(),
+      home: const SplashScreen(),
     );
   }
 }

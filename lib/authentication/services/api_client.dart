@@ -149,6 +149,29 @@ class ApiClient {
   }
 
 
+  Future<Map<String, dynamic>> me() async {
+    if (kIsWeb) {
+      final r = await sessionHttp
+          .get(_uri('me'), headers: {'Accept': 'application/json'})
+          .timeout(const Duration(seconds: 20));
+      if (r.statusCode != 200) {
+        throw ApiException(r.statusCode, 'Sesi tidak valid.');
+      }
+      final data = jsonDecode(utf8.decode(r.bodyBytes));
+      if (data is! Map) {
+        throw const ApiException(400, 'Respons profil tidak sesuai format.');
+      }
+      return Map<String, dynamic>.from(data);
+    }
+
+    final response = await cookieRequest.get(_uri('me').toString());
+    if (response is! Map || response['id'] == null) {
+      throw const ApiException(401, 'Sesi tidak valid.');
+    }
+    return Map<String, dynamic>.from(response);
+  }
+
+
   Future<void> forgotPassword(String email) async {
     final body = {'email': email};
 
