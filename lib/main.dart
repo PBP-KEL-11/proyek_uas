@@ -114,9 +114,6 @@ class _MainPageState extends State<MainPage> {
   void _onDestinationSelected(int index) {
     setState(() {
       _selectedIndex = index;
-      if (index == 2) {
-        _scheduleRefreshTrigger++;
-      }
     });
     if (index == 0) {
       _gardenRefresh.value++;
