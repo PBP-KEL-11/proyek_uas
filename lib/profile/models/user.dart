@@ -58,4 +58,7 @@ class User {
 
   /// Huruf pertama untuk avatar.
   String get initial => displayName.substring(0, 1).toUpperCase();
+
+  /// True kalau user adalah admin.
+  bool get isAdmin => role == 'admin';
 }
