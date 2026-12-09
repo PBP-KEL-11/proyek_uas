@@ -59,6 +59,10 @@ class AuthState extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> forgotPassword(String email) async {
+    await _apiClient.forgotPassword(email);
+  }
+
   /// Perbarui profil lewat PATCH /api/auth/me/ lalu simpan hasilnya.
   Future<void> updateProfile({
   required String username,
