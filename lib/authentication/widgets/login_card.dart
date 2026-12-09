@@ -1,5 +1,6 @@
 
 import 'package:flutter/material.dart';
+import '/theme/tanamin_palette.dart';
 
 class LoginCard extends StatefulWidget {
   final GlobalKey<FormState> formKey;
@@ -45,18 +46,7 @@ class _LoginCardState extends State<LoginCard> {
               // =====================================
               Positioned.fill(
                 child: Container(
-                  decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        Color(0xFFDDF2D8), // Hijau mint terang
-                        Color(0xFFB6D4B9), // Hijau sage
-                        Color(0xFFD5EED2), // Hijau mint lembut
-                      ],
-                      stops: [0.0, 0.5, 1.0],
-                    ),
-                  ),
+                  color: TanaminColors.mint,
                 ),
               ),
 

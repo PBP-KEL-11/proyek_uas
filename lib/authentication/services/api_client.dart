@@ -187,7 +187,7 @@ class ApiClient {
           ..fields.addAll(mergedFields)
           ..files.add(multipartFile);
         final streamed =
-            await http.Client().send(request).timeout(const Duration(seconds: 20));
+            await request.send().timeout(const Duration(seconds: 30));
         final r = await http.Response.fromStream(streamed);
         status = r.statusCode;
         data = _decode(r.bodyBytes);

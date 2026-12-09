@@ -146,7 +146,7 @@ class _ProfilePageState extends State<ProfilePage> {
     } catch (_) {
       if (!mounted) return;
       _showMessage(
-        'Tidak dapat terhubung ke server. Periksa koneksi dan alamat API.',
+        'Gagal memperbarui profil. Periksa koneksi.',
         isError: true,
       );
     } finally {
@@ -155,9 +155,13 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Future<void> _logout() async {
+    if (_saving) return;
     final navigator = Navigator.of(context);
+    final auth = context.read<AuthState>();
+    setState(() => _saving = true);
+
     try {
-      await context.read<AuthState>().logout();
+      await auth.logout();
       if (!mounted) return;
       navigator.popUntil((route) => route.isFirst);
     } on ApiException catch (e) {
@@ -166,9 +170,11 @@ class _ProfilePageState extends State<ProfilePage> {
     } catch (_) {
       if (!mounted) return;
       _showMessage(
-        'Tidak dapat terhubung ke server. Periksa koneksi dan alamat API.',
+        'Logout gagal. Periksa koneksi internet, lalu coba lagi.',
         isError: true,
       );
+    } finally {
+      if (mounted) setState(() => _saving = false);
     }
   }
 
@@ -216,7 +222,7 @@ class _ProfilePageState extends State<ProfilePage> {
     } catch (_) {
       if (!mounted) return;
       _showMessage(
-        'Tidak dapat terhubung ke server. Periksa koneksi dan alamat API.',
+        'Gagal menghapus akun. Periksa koneksi.',
         isError: true,
       );
     } finally {
@@ -277,7 +283,7 @@ class _ProfilePageState extends State<ProfilePage> {
             ),
           ),
           GestureDetector(
-            onTap: _showPhotoOptions,
+            onTap: _editing ? _showPhotoOptions : null,
             child: Stack(
               alignment: Alignment.bottomRight,
               children: [
@@ -333,6 +339,7 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Future<void> _showPhotoOptions() async {
+    if (!_editing) return;
     final hasPhoto = _pickedPhotoBytes != null ||
         context.read<AuthState>().user?.photo != null;
 
