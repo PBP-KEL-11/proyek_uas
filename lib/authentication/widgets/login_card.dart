@@ -59,7 +59,7 @@ class _LoginCardState extends State<LoginCard> {
                 top: 0,
                 left: 0,
                 right: 0,
-                height: height * 0.43,
+                height: height * 0.40,
                 child: ClipPath(
                   clipper: HeaderClipper(),
                   child: Stack(
@@ -131,7 +131,7 @@ class _LoginCardState extends State<LoginCard> {
               // LOGO TANAMAN
               // =====================================
               Positioned(
-                top: height * 0.305,
+                top: height * 0.280,
                 left: 0,
                 right: 0,
                 child: Center(
@@ -148,7 +148,7 @@ class _LoginCardState extends State<LoginCard> {
               // FORM LOGIN
               // =====================================
               Positioned(
-                top: height * 0.56,
+                top: height * 0.305 + 150 + 8,
                 left: 0,
                 right: 0,
                 child: Padding(
@@ -239,7 +239,7 @@ class _LoginCardState extends State<LoginCard> {
                           },
                         ),
 
-                        const SizedBox(height: 50),
+                        const SizedBox(height: 28),
 
                         // TOMBOL LOGIN
                         SizedBox(
@@ -283,6 +283,8 @@ class _LoginCardState extends State<LoginCard> {
                           child: TextButton(
                             onPressed: widget.onForgotPassword,
                             style: TextButton.styleFrom(
+                              minimumSize: Size.zero,
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                               foregroundColor: textColor,
                               padding: EdgeInsets.zero,
                             ),
@@ -314,6 +316,8 @@ class _LoginCardState extends State<LoginCard> {
                             TextButton(
                               onPressed: widget.onRegister,
                               style: TextButton.styleFrom(
+                                minimumSize: Size.zero,
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                 foregroundColor: textColor,
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 5,
@@ -360,7 +364,7 @@ class _LoginCardState extends State<LoginCard> {
         color: Colors.black87,
       ),
       filled: true,
-      fillColor: const Color(0xFFE6E0D5).withValues(alpha: 0.85),
+      fillColor: TanaminColors.lightbrown.withValues(alpha: 0.85),
       contentPadding: const EdgeInsets.symmetric(
         vertical: 16,
         horizontal: 12,
