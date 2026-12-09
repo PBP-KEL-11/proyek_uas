@@ -6,6 +6,7 @@ import 'package:proyek_uas/authentication/services/auth_state.dart';
 import 'package:proyek_uas/theme/tanamin_palette.dart';
 import '../widgets/login_card.dart';
 import '../screens/register_screen.dart';
+import 'forgot_password_screen.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -81,6 +82,16 @@ class _LoginPageState extends State<LoginPage> {
     Navigator.push(context, MaterialPageRoute(builder: (context) => const RegisterPage()));
   }
 
+  // =====================================
+  // NAVIGASI LUPA PASSWORD
+  // =====================================
+  void _openForgotPassword() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const ForgotPasswordPage()),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -104,6 +115,7 @@ class _LoginPageState extends State<LoginPage> {
                           passwordController: _passwordController,
                           onLogin: _login,
                           onRegister: _register,
+                          onForgotPassword: _openForgotPassword,
                         ),
                       ),
                     ],
