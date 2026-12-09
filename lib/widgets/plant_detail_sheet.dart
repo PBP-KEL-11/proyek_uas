@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:proyek_uas/api/api_client.dart';
+import 'package:proyek_uas/api/garden_api.dart';
 import 'package:proyek_uas/api/plant_api.dart';
 import 'package:proyek_uas/models/plant.dart';
 import 'package:proyek_uas/models/plant_detail.dart';
@@ -11,6 +12,9 @@ Future<void> showPlantDetailSheet({
   required BuildContext context,
   required Plant plant,
   required PlantApi api,
+  required GardenApi gardenApi,
+  VoidCallback? onAdded,
+  VoidCallback? onOpenGarden,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -18,15 +22,31 @@ Future<void> showPlantDetailSheet({
     useSafeArea: true,
     backgroundColor: Colors.transparent,
     barrierColor: const Color(0x59000000),
-    builder: (context) => PlantDetailSheet(plant: plant, api: api),
+    builder: (context) => PlantDetailSheet(
+      plant: plant,
+      api: api,
+      gardenApi: gardenApi,
+      onAdded: onAdded,
+      onOpenGarden: onOpenGarden,
+    ),
   );
 }
 
 class PlantDetailSheet extends StatefulWidget {
   final Plant plant;
   final PlantApi api;
+  final GardenApi gardenApi;
+  final VoidCallback? onAdded;
+  final VoidCallback? onOpenGarden;
 
-  const PlantDetailSheet({super.key, required this.plant, required this.api});
+  const PlantDetailSheet({
+    super.key,
+    required this.plant,
+    required this.api,
+    required this.gardenApi,
+    this.onAdded,
+    this.onOpenGarden,
+  });
 
   @override
   State<PlantDetailSheet> createState() => _PlantDetailSheetState();
@@ -86,10 +106,11 @@ class _PlantDetailSheetState extends State<PlantDetailSheet> {
     setState(() => _isAdding = true);
 
     try {
-      final created = await widget.api.addToGarden(widget.plant.id);
+      final created = await widget.gardenApi.addSpecies(widget.plant.id);
       if (!mounted) return;
 
       setState(() => _isAdded = true);
+      widget.onAdded?.call();
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
@@ -102,18 +123,20 @@ class _PlantDetailSheetState extends State<PlantDetailSheet> {
             backgroundColor: TanaminColors.forest,
           ),
         );
-    } on ApiException catch (e) {
+    } on GardenException catch (e) {
       if (!mounted) return;
-      final needsLogin = e.statusCode == 401 || e.statusCode == 403;
-      _showError(
-        needsLogin ? 'Login dulu untuk menambah ke kebun.' : e.message,
-      );
+      _showError(e.message);
     } catch (_) {
       if (!mounted) return;
       _showError('Tidak bisa terhubung ke server. Coba lagi.');
     } finally {
       if (mounted) setState(() => _isAdding = false);
     }
+  }
+
+  void _openGarden() {
+    Navigator.of(context).pop();
+    widget.onOpenGarden?.call();
   }
 
   void _showError(String message) {
@@ -339,11 +362,14 @@ class _PlantDetailSheetState extends State<PlantDetailSheet> {
         width: double.infinity,
         height: 50,
         child: FilledButton.icon(
-          onPressed: _isAdding || _isAdded ? null : _addToGarden,
+          onPressed: _isAdding
+              ? null
+              : (_isAdded ? _openGarden : _addToGarden),
           style: FilledButton.styleFrom(
-            backgroundColor: TanaminColors.forest,
-            disabledBackgroundColor:
-                _isAdded ? TanaminColors.moss : TanaminColors.sage,
+            backgroundColor: _isAdded
+                ? TanaminColors.deepForest
+                : TanaminColors.forest,
+            disabledBackgroundColor: TanaminColors.sage,
             foregroundColor: Colors.white,
             disabledForegroundColor: Colors.white,
             shape: RoundedRectangleBorder(
@@ -361,14 +387,14 @@ class _PlantDetailSheetState extends State<PlantDetailSheet> {
                 )
               : Icon(
                   _isAdded
-                      ? Icons.check_circle_outline
+                      ? Icons.yard_outlined
                       : Icons.add_circle_outline,
                 ),
           label: Text(
             _isAdding
                 ? 'Menambahkan...'
                 : _isAdded
-                    ? 'Tersimpan di Kebun'
+                    ? 'Lihat Kebun'
                     : 'Tambah ke Kebun',
             style: const TextStyle(
               fontSize: 15,
