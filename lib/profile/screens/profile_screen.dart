@@ -28,6 +28,11 @@ class _ProfilePageState extends State<ProfilePage> {
   bool _editing = false;
   bool _saving = false;
 
+  // Data profil yang diambil sendiri dari /api/auth/me/ (bukan cuma dari AuthState).
+  User? _profileUser;
+  bool _loading = true;
+  String? _error;
+
   // Foto yang baru dipilih user (belum ter-upload), untuk preview + dikirim saat Simpan.
   XFile? _pickedPhoto;
   Uint8List? _pickedPhotoBytes;
@@ -36,7 +41,7 @@ class _ProfilePageState extends State<ProfilePage> {
   @override
   void initState() {
     super.initState();
-    _fillFromUser();
+    _load();
   }
 
   @override
@@ -48,8 +53,40 @@ class _ProfilePageState extends State<ProfilePage> {
     super.dispose();
   }
 
-  void _fillFromUser() {
-    final user = context.read<AuthState>().user;
+  // =====================================
+  // MUAT PROFIL (GET /api/auth/me/)
+  // =====================================
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+
+    try {
+      final data = await context.read<ApiClient>().me();
+      final user = User.fromJson(data);
+      if (!mounted) return;
+      setState(() {
+        _profileUser = user;
+        _loading = false;
+      });
+      _fillControllers(user);
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e.message;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'Tidak bisa memuat profil. Periksa koneksi lalu coba lagi.';
+        _loading = false;
+      });
+    }
+  }
+
+  void _fillControllers(User? user) {
     _usernameController.text = user?.username ?? '';
     _emailController.text = user?.email ?? '';
     _firstNameController.text = user?.firstName ?? '';
@@ -70,7 +107,7 @@ class _ProfilePageState extends State<ProfilePage> {
   void _startEdit() => setState(() => _editing = true);
 
   void _cancelEdit() {
-    _fillFromUser();
+    _fillControllers(_profileUser);
     FocusScope.of(context).unfocus();
     setState(() {
       _editing = false;
@@ -134,6 +171,7 @@ class _ProfilePageState extends State<ProfilePage> {
       if (!mounted) return;
       FocusScope.of(context).unfocus();
       setState(() {
+        _profileUser = auth.user; // sinkronkan dengan data terbaru dari AuthState
         _editing = false;
         _pickedPhoto = null;
         _pickedPhotoBytes = null;
@@ -232,26 +270,86 @@ class _ProfilePageState extends State<ProfilePage> {
 
   @override
   Widget build(BuildContext context) {
-    final user = context.watch<AuthState>().user;
     final topInset = MediaQuery.of(context).padding.top;
 
     return Scaffold(
       backgroundColor: TanaminColors.mint,
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _buildHeader(user, topInset),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 28, 24, 0),
-                child: _buildForm(),
-              ),
-              SizedBox(height: 28 + MediaQuery.of(context).padding.bottom),
-            ],
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : _error != null
+              ? Center(child: _errorState(_error!))
+              : Center(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.symmetric(horizontal: 24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _buildHeader(_profileUser, topInset),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(24, 28, 24, 0),
+                          child: _buildForm(),
+                        ),
+                        SizedBox(height: 28 + MediaQuery.of(context).padding.bottom),
+                      ],
+                    ),
+                  ),
+                ),
+    );
+  }
+
+  // =====================================
+  // STATE GAGAL MEMUAT (offline / error server)
+  // =====================================
+  Widget _errorState(String message) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(32, 24, 32, 40),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 72,
+            height: 72,
+            decoration: const BoxDecoration(
+              color: TanaminColors.surface,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.cloud_off_outlined,
+              size: 32,
+              color: TanaminColors.forest,
+            ),
           ),
-        ),
+          const SizedBox(height: 16),
+          const Text(
+            'Gagal memuat profil',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.w700,
+              color: TanaminColors.deepForest,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 13.5,
+              height: 1.45,
+              color: TanaminColors.ink,
+            ),
+          ),
+          const SizedBox(height: 18),
+          FilledButton.icon(
+            onPressed: _load,
+            style: FilledButton.styleFrom(
+              backgroundColor: TanaminColors.forest,
+              foregroundColor: Colors.white,
+            ),
+            icon: const Icon(Icons.refresh, size: 18),
+            label: const Text('Coba lagi'),
+          ),
+        ],
       ),
     );
   }
@@ -340,8 +438,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
   Future<void> _showPhotoOptions() async {
     if (!_editing) return;
-    final hasPhoto = _pickedPhotoBytes != null ||
-        context.read<AuthState>().user?.photo != null;
+    final hasPhoto = _pickedPhotoBytes != null || _profileUser?.photo != null;
 
     final action = await showModalBottomSheet<String>(
       context: context,
