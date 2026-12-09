@@ -8,7 +8,12 @@ import '../models/schedule.dart';
 import '../theme/tanamin_palette.dart';
 
 class SchedulePage extends StatefulWidget {
-  const SchedulePage({super.key});
+  const SchedulePage({
+    super.key,
+    this.refreshTrigger = 0,
+  });
+
+  final int refreshTrigger;
 
   @override
   State<SchedulePage> createState() => _SchedulePageState();
@@ -16,9 +21,28 @@ class SchedulePage extends StatefulWidget {
 
 class _SchedulePageState extends State<SchedulePage> {
   late final ScheduleApi _scheduleApi;
-  late Future<TodaySchedule> _todayFuture;
+  Future<TodaySchedule>? _todayFuture;
 
+  // Task yang sedang diproses oleh API.
   final Set<int> _completingTaskIds = {};
+
+  // Card yang sedang menunggu animasi subtask selesai.
+  final Set<String> _pendingRemovalKeys = {};
+
+  // Card yang sedang menjalankan animasi keluar.
+  final Set<String> _removingMissionKeys = {};
+
+  // Card yang sudah selesai dianimasikan dan dihilangkan.
+  final Set<String> _hiddenMissionKeys = {};
+
+  static const Duration _taskAnimationDuration =
+      Duration(milliseconds: 450);
+
+  static const Duration _taskSettleDelay =
+      Duration(milliseconds: 550);
+
+  static const Duration _cardExitDuration =
+      Duration(milliseconds: 600);
 
   @override
   void initState() {
@@ -27,11 +51,58 @@ class _SchedulePageState extends State<SchedulePage> {
     _scheduleApi = ScheduleApi(
       context.read<auth.ApiClient>(),
     );
-
-    _todayFuture = _scheduleApi.getToday();
   }
 
-  // Mengambil ulang jadwal dari backend.
+  @override
+  void didUpdateWidget(covariant SchedulePage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+
+    // Jika tab Schedule dibuka kembali, ambil data terbaru dari backend.
+    if (oldWidget.refreshTrigger != widget.refreshTrigger) {
+      _todayFuture = _scheduleApi.getToday();
+    }
+  }
+
+  // Identitas unik setiap mission berdasarkan nama tanaman dan ID task yang ada di dalamnya.
+  String _missionKey(ScheduleMission mission) {
+    final taskIds = mission.tasks
+        .map((task) => task.id)
+        .join('-');
+
+    return '${mission.plantName}:$taskIds';
+  }
+
+  // Memeriksa apakah semua task dalam sebuah mission selesai.
+  bool _isMissionCompleted(ScheduleMission mission) {
+    return mission.tasks.isNotEmpty &&
+        mission.tasks.every((task) => task.isCompleted);
+  }
+
+  // Menentukan apakah card masih perlu ditampilkan.
+  bool _shouldShowMission(ScheduleMission mission) {
+    final key = _missionKey(mission);
+
+    // Sudah selesai menjalankan animasi keluar.
+    if (_hiddenMissionKeys.contains(key)) {
+      return false;
+    }
+
+    // Sedang menunggu atau sedang dianimasikan keluar.
+    // Card harus tetap terlihat selama dua tahap ini.
+    if (_pendingRemovalKeys.contains(key) ||
+        _removingMissionKeys.contains(key)) {
+      return true;
+    }
+
+    // Jika sudah selesai sejak sebelum halaman dibuka
+    // (misalnya setelah relog), card tidak perlu ditampilkan.
+    return !_isMissionCompleted(mission);
+  }
+
+  // ==========================================
+  // REFRESH DATA
+  // ==========================================
+
   Future<void> _reloadToday() async {
     if (!mounted) return;
 
@@ -44,26 +115,76 @@ class _SchedulePageState extends State<SchedulePage> {
     try {
       await future;
     } catch (_) {
-      // Error akan ditampilkan melalui FutureBuilder.
+      // Error ditampilkan melalui FutureBuilder.
     }
   }
 
-  // Menyelesaikan tugas melalui API Django.
-  Future<void> _completeTask(ScheduleTask task) async {
+  // ==========================================
+  // COMPLETE TASK + SEQUENTIAL ANIMATION
+  // ==========================================
+
+  Future<void> _completeTask(
+    ScheduleTask task,
+    ScheduleMission mission,
+  ) async {
     if (task.isCompleted ||
         _completingTaskIds.contains(task.id)) {
       return;
     }
+
+    final missionKey = _missionKey(mission);
 
     setState(() {
       _completingTaskIds.add(task.id);
     });
 
     try {
+      // 1. Simpan penyelesaian ke backend.
       final result = await _scheduleApi.completeTask(task.id);
 
       if (!mounted) return;
 
+      // 2. Update status task secara lokal.
+      // Ini memulai animasi perubahan warna subtask.
+      setState(() {
+        task.isCompleted = true;
+
+        // Jika task terakhir selesai, pertahankan card
+        // tetap terlihat selama jeda animasi.
+        if (_isMissionCompleted(mission)) {
+          _pendingRemovalKeys.add(missionKey);
+        }
+      });
+
+      final allMissionCompleted =
+          _isMissionCompleted(mission);
+
+      if (allMissionCompleted) {
+        // 3. Tunggu animasi subtask selesai.
+        await Future.delayed(_taskSettleDelay);
+
+        if (!mounted) return;
+
+        // 4. Mulai animasi card keluar.
+        setState(() {
+          _removingMissionKeys.add(missionKey);
+        });
+
+        // 5. Tunggu animasi card selesai.
+        await Future.delayed(_cardExitDuration);
+
+        if (!mounted) return;
+
+        // 6. Hilangkan card dari tampilan.
+        setState(() {
+          _pendingRemovalKeys.remove(missionKey);
+          _removingMissionKeys.remove(missionKey);
+          _hiddenMissionKeys.add(missionKey);
+        });
+      }
+
+      // 7. Ambil ulang data dari backend.
+      // Progress tetap dihitung dari seluruh mission API.
       await _reloadToday();
 
       if (!mounted) return;
@@ -74,9 +195,11 @@ class _SchedulePageState extends State<SchedulePage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            alreadyCompleted
-                ? 'Tugas sudah pernah diselesaikan.'
-                : 'Tugas berhasil diselesaikan!',
+            allMissionCompleted
+                ? '${mission.plantName} berhasil dirawat seluruhnya!'
+                : alreadyCompleted
+                    ? 'Tugas sudah pernah diselesaikan.'
+                    : 'Tugas berhasil diselesaikan!',
           ),
         ),
       );
@@ -97,6 +220,10 @@ class _SchedulePageState extends State<SchedulePage> {
     }
   }
 
+  // ==========================================
+  // HISTORY
+  // ==========================================
+
   void _openHistory() {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
@@ -105,7 +232,10 @@ class _SchedulePageState extends State<SchedulePage> {
     );
   }
 
-  // Menentukan ikon berdasarkan nama tanaman.
+  // ==========================================
+  // PLANT ICON
+  // ==========================================
+
   IconData _plantIcon(String plantName) {
     final name = plantName.toLowerCase();
 
@@ -124,6 +254,10 @@ class _SchedulePageState extends State<SchedulePage> {
     return Icons.grass;
   }
 
+  // ==========================================
+  // MAIN BUILD
+  // ==========================================
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -133,8 +267,9 @@ class _SchedulePageState extends State<SchedulePage> {
           future: _todayFuture,
           builder: (context, snapshot) {
             // Loading state.
-            if (snapshot.connectionState == ConnectionState.waiting &&
-                !snapshot.hasData) {
+            if (_todayFuture == null ||
+                (snapshot.connectionState == ConnectionState.waiting &&
+                !snapshot.hasData)) {
               return const Center(
                 child: CircularProgressIndicator(
                   color: TanaminColors.forest,
@@ -153,15 +288,20 @@ class _SchedulePageState extends State<SchedulePage> {
               );
             }
 
-            final schedules = snapshot.data!.missions;
+            // PENTING:
+            // allSchedules selalu berisi SELURUH data API.
+            // Jangan menghitung progress dari visibleSchedules.
+            final allSchedules = snapshot.data!.missions;
 
-            final totalTasks = schedules.fold<int>(
+            // Hitung jumlah seluruh task dari backend.
+            final totalTasks = allSchedules.fold<int>(
               0,
               (total, mission) =>
                   total + mission.tasks.length,
             );
 
-            final completedTasks = schedules.fold<int>(
+            // Hitung seluruh task yang sudah selesai.
+            final completedTasks = allSchedules.fold<int>(
               0,
               (total, mission) =>
                   total +
@@ -174,13 +314,24 @@ class _SchedulePageState extends State<SchedulePage> {
                 ? 0.0
                 : completedTasks / totalTasks;
 
+            // Total harus lebih dari nol supaya 0/0
+            // tidak salah dianggap sebagai 100%.
+            final allTasksCompleted =
+                totalTasks > 0 &&
+                completedTasks == totalTasks;
+
+            // Hanya digunakan untuk menentukan card yang terlihat.
+            // Tidak pernah digunakan untuk menghitung progress.
+            final visibleSchedules = allSchedules
+                .where(_shouldShowMission)
+                .toList();
+
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // ===================================
-                // FIXED AREA
-                // Tidak ikut bergerak saat scrolling.
-                // ===================================
+                // ==================================
+                // FIXED HEADER
+                // ==================================
 
                 _buildHeader(),
 
@@ -190,10 +341,9 @@ class _SchedulePageState extends State<SchedulePage> {
                   progress: progress,
                 ),
 
-                // ===================================
-                // SCROLLABLE AREA
-                // Hanya bagian ini yang bisa di-scroll.
-                // ===================================
+                // ==================================
+                // SCROLLABLE TASK AREA
+                // ==================================
 
                 Expanded(
                   child: RefreshIndicator(
@@ -206,18 +356,28 @@ class _SchedulePageState extends State<SchedulePage> {
                       children: [
                         _buildSectionHeader(),
 
-                        if (schedules.isEmpty)
-                          const Padding(
-                            padding: EdgeInsets.all(32),
+                        if (visibleSchedules.isEmpty)
+                          Padding(
+                            padding: const EdgeInsets.all(32),
                             child: Center(
                               child: Text(
-                                'Belum ada jadwal perawatan hari ini.',
+                                allTasksCompleted
+                                    ? 'Kamu telah menyelesaikan semua tugas hari ini. '
+                                        'Datang lagi besok yaa! 🌱'
+                                    : 'Belum ada jadwal perawatan hari ini.',
                                 textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  color: Colors.black54,
+                                  fontSize: 14,
+                                  height: 1.5,
+                                ),
                               ),
                             ),
                           )
                         else
-                          ...schedules.map(_buildPlantCard),
+                          ...visibleSchedules.map(
+                            _buildAnimatedPlantCard,
+                          ),
 
                         const SizedBox(height: 24),
                       ],
@@ -428,7 +588,6 @@ class _SchedulePageState extends State<SchedulePage> {
               ),
             ),
           ),
-
           TextButton(
             onPressed: _openHistory,
             child: const Text(
@@ -440,6 +599,43 @@ class _SchedulePageState extends State<SchedulePage> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  // ==========================================
+  // ANIMATED PLANT CARD
+  // ==========================================
+
+  Widget _buildAnimatedPlantCard(ScheduleMission mission) {
+    final missionKey = _missionKey(mission);
+
+    final isRemoving =
+        _removingMissionKeys.contains(missionKey);
+
+    return AnimatedSize(
+      key: ValueKey(missionKey),
+      duration: _cardExitDuration,
+      curve: Curves.easeInOutCubic,
+      alignment: Alignment.topCenter,
+      child: ClipRect(
+        child: Align(
+          alignment: Alignment.topCenter,
+          heightFactor: isRemoving ? 0.0 : 1.0,
+          child: AnimatedSlide(
+            duration: _cardExitDuration,
+            curve: Curves.easeInOutCubic,
+            offset: isRemoving
+                ? const Offset(0.18, 0)
+                : Offset.zero,
+            child: AnimatedOpacity(
+              duration: _cardExitDuration,
+              curve: Curves.easeInOut,
+              opacity: isRemoving ? 0.0 : 1.0,
+              child: _buildPlantCard(mission),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -514,10 +710,9 @@ class _SchedulePageState extends State<SchedulePage> {
           const Divider(height: 1),
           const SizedBox(height: 8),
 
-          // Daftar tugas tanpa AnimatedList.
           Column(
             children: mission.tasks.map((task) {
-              return _buildTaskRow(task);
+              return _buildTaskRow(task, mission);
             }).toList(),
           ),
         ],
@@ -529,16 +724,19 @@ class _SchedulePageState extends State<SchedulePage> {
   // TASK ROW
   // ==========================================
 
-  Widget _buildTaskRow(ScheduleTask task) {
+  Widget _buildTaskRow(
+    ScheduleTask task,
+    ScheduleMission mission,
+  ) {
     final isCompleting =
         _completingTaskIds.contains(task.id);
 
     return GestureDetector(
       onTap: task.isCompleted || isCompleting
           ? null
-          : () => _completeTask(task),
+          : () => _completeTask(task, mission),
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 300),
+        duration: _taskAnimationDuration,
         curve: Curves.easeInOut,
         margin: const EdgeInsets.symmetric(vertical: 4),
         padding: const EdgeInsets.symmetric(
@@ -558,7 +756,7 @@ class _SchedulePageState extends State<SchedulePage> {
               activeColor: TanaminColors.forest,
               onChanged: task.isCompleted || isCompleting
                   ? null
-                  : (_) => _completeTask(task),
+                  : (_) => _completeTask(task, mission),
             ),
 
             Expanded(

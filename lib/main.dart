@@ -88,18 +88,25 @@ class _MainPageState extends State<MainPage> {
   static const Color mint = Color(0xFFE9FFED);
 
   int _selectedIndex = 0;
+  // Counter untuk memicu reload Schedule setiap kali tab dibuka.
+  int _scheduleRefreshTrigger = 0;
 
-  static const List<Widget> _pages = [
-    KebunPage(),
-    NotesPage(),
-    SchedulePage(),
-    PlantPage(),
-    GreenTrack(),
+  List<Widget> get _pages => [
+    const KebunPage(),
+    const NotesPage(),
+    SchedulePage(
+      refreshTrigger: _scheduleRefreshTrigger,
+    ),
+    const PlantPage(),
+    const GreenTrack(),
   ];
 
   void _onDestinationSelected(int index) {
     setState(() {
       _selectedIndex = index;
+      if (index == 2) {
+        _scheduleRefreshTrigger++;
+      }
     });
   }
 
