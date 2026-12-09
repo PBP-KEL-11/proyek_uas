@@ -10,7 +10,6 @@ import 'package:proyek_uas/authentication/services/api_client.dart';
 
 import 'package:proyek_uas/notes/note.dart';
 import 'package:proyek_uas/notes/notes_api.dart';
-import 'package:proyek_uas/pages/notes_page.dart';
 import 'package:proyek_uas/notes/notes_theme.dart';
 
 class _ScheduleItem {
@@ -21,7 +20,9 @@ class _ScheduleItem {
 }
 
 class HomePage extends StatefulWidget {
-  const HomePage({super.key});
+  const HomePage({super.key, this.onOpenJournal});
+
+  final VoidCallback? onOpenJournal;
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -81,12 +82,9 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  Future<void> _openJournal() async {
-  await Navigator.of(context).push(
-    MaterialPageRoute(builder: (_) => const NotesPage()),
-  );
-  if (mounted) _loadPlants();
-}
+  void _openJournal() {
+    widget.onOpenJournal?.call();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -99,6 +97,7 @@ class _HomePageState extends State<HomePage> {
     final percent = (ratio * 100).round();
 
     final headerHeight = topInset + 180;
+    final visiblePlants = _plants.take(4).toList();
 
     return Scaffold(
       backgroundColor: TanaminColors.mint,
@@ -165,11 +164,11 @@ class _HomePageState extends State<HomePage> {
                         height: 150,
                         child: ListView.separated(
                           scrollDirection: Axis.horizontal,
-                          itemCount: _plants.length,
+                          itemCount: visiblePlants.length,
                           separatorBuilder: (_, __) => const SizedBox(width: 10),
                           itemBuilder: (context, i) => SizedBox(
                             width: 140,
-                            child: _plantCard(_plants[i]),
+                            child: _plantCard(visiblePlants[i]),
                           ),
                         ),
                       ),

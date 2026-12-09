@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:proyek_uas/authentication/services/api_client.dart';
 import 'package:proyek_uas/authentication/services/auth_state.dart';
+import 'package:proyek_uas/theme/tanamin_palette.dart';
 import '../widgets/login_card.dart';
 import '../screens/register_screen.dart';
+import 'forgot_password_screen.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -80,52 +82,40 @@ class _LoginPageState extends State<LoginPage> {
     Navigator.push(context, MaterialPageRoute(builder: (context) => const RegisterPage()));
   }
 
+  // =====================================
+  // NAVIGASI LUPA PASSWORD
+  // =====================================
+  void _openForgotPassword() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const ForgotPasswordPage()),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF1E1E1E),
+      backgroundColor: TanaminColors.mint, // diganti dari Color(0xFF1E1E1E)
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
             return SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 12,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               child: Center(
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    maxWidth: 420,
-                  ),
+                  constraints: const BoxConstraints(maxWidth: 420),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // JUDUL HALAMAN
-                      const Padding(
-                        padding: EdgeInsets.only(
-                          left: 0,
-                          bottom: 14,
-                        ),
-                        child: Text(
-                          'Login Page',
-                          style: TextStyle(
-                            color: Colors.white70,
-                            fontSize: 22,
-                          ),
-                        ),
-                      ),
-
-                      // LOGIN CARD
                       SizedBox(
-                        height: constraints.maxHeight < 882
-                            ? 850
-                            : constraints.maxHeight - 32,
+                        height: constraints.maxHeight < 882 ? 850 : constraints.maxHeight - 32,
                         child: LoginCard(
                           formKey: _formKey,
                           usernameController: _usernameController,
                           passwordController: _passwordController,
                           onLogin: _login,
                           onRegister: _register,
+                          onForgotPassword: _openForgotPassword,
                         ),
                       ),
                     ],

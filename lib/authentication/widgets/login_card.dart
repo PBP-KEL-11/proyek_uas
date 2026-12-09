@@ -1,5 +1,6 @@
 
 import 'package:flutter/material.dart';
+import '/theme/tanamin_palette.dart';
 
 class LoginCard extends StatefulWidget {
   final GlobalKey<FormState> formKey;
@@ -7,6 +8,7 @@ class LoginCard extends StatefulWidget {
   final TextEditingController passwordController;
   final VoidCallback onLogin;
   final VoidCallback onRegister;
+  final VoidCallback onForgotPassword;
   final bool isLoading;
  const LoginCard({
     super.key,
@@ -15,6 +17,7 @@ class LoginCard extends StatefulWidget {
     required this.passwordController,
     required this.onLogin,
     required this.onRegister,
+    required this.onForgotPassword,
     this.isLoading = false,
   });
 
@@ -45,18 +48,7 @@ class _LoginCardState extends State<LoginCard> {
               // =====================================
               Positioned.fill(
                 child: Container(
-                  decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        Color(0xFFDDF2D8), // Hijau mint terang
-                        Color(0xFFB6D4B9), // Hijau sage
-                        Color(0xFFD5EED2), // Hijau mint lembut
-                      ],
-                      stops: [0.0, 0.5, 1.0],
-                    ),
-                  ),
+                  color: TanaminColors.mint,
                 ),
               ),
 
@@ -94,7 +86,7 @@ class _LoginCardState extends State<LoginCard> {
 
                       // Overlay gelap
                       Container(
-                        color: Colors.black.withOpacity(0.42),
+                        color: Colors.black.withValues(alpha: 0.42),
                       ),
                     ],
                   ),
@@ -285,6 +277,28 @@ class _LoginCardState extends State<LoginCard> {
 
                         const SizedBox(height: 16),
 
+                        // LINK LUPA PASSWORD
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton(
+                            onPressed: widget.onForgotPassword,
+                            style: TextButton.styleFrom(
+                              foregroundColor: textColor,
+                              padding: EdgeInsets.zero,
+                            ),
+                            child: const Text(
+                              'Lupa Password?',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                decoration: TextDecoration.underline,
+                              ),
+                            ),
+                          ),
+                        ),
+
+                        const SizedBox(height: 16),
+
                         // LINK REGISTER
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
@@ -346,7 +360,7 @@ class _LoginCardState extends State<LoginCard> {
         color: Colors.black87,
       ),
       filled: true,
-      fillColor: const Color(0xFFE6E0D5).withOpacity(0.85),
+      fillColor: const Color(0xFFE6E0D5).withValues(alpha: 0.85),
       contentPadding: const EdgeInsets.symmetric(
         vertical: 16,
         horizontal: 12,

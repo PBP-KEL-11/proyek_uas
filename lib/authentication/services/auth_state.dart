@@ -26,7 +26,11 @@ class AuthState extends ChangeNotifier {
 
   Future<void> logout() async {
     if (_user == null) return;
-    await _apiClient.logout();
+    try {
+      await _apiClient.logout();
+    } on ApiException catch (e) {
+      if (e.statusCode != 401 && e.statusCode != 403) rethrow;
+    }
     _user = null;
     notifyListeners();
   }
@@ -53,6 +57,10 @@ class AuthState extends ChangeNotifier {
     );
     _user = _parseUser(data);
     notifyListeners();
+  }
+
+  Future<void> forgotPassword(String email) async {
+    await _apiClient.forgotPassword(email);
   }
 
   /// Perbarui profil lewat PATCH /api/auth/me/ lalu simpan hasilnya.
