@@ -18,25 +18,26 @@ import 'authentication/screens/login_screen.dart';
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
 
-  FlutterError.onError = (FlutterErrorDetails details) {
-    FlutterError.presentError(details);
+  // Error Debugger
+  // FlutterError.onError = (FlutterErrorDetails details) {
+  //   FlutterError.presentError(details);
 
-    print('\n========== FLUTTER ERROR ==========');
-    print(details.exceptionAsString());
-    print('========== STACK TRACE ==========');
-    print(details.stack ?? 'Stack trace tidak tersedia');
-    print('====================================\n');
-  };
+  //   print('\n========== FLUTTER ERROR ==========');
+  //   print(details.exceptionAsString());
+  //   print('========== STACK TRACE ==========');
+  //   print(details.stack ?? 'Stack trace tidak tersedia');
+  //   print('====================================\n');
+  // };
 
-  PlatformDispatcher.instance.onError = (error, stack) {
-    print('\n========== ASYNC ERROR ==========');
-    print(error);
-    print('========== STACK TRACE ==========');
-    print(stack);
-    print('=================================\n');
+  // PlatformDispatcher.instance.onError = (error, stack) {
+  //   print('\n========== ASYNC ERROR ==========');
+  //   print(error);
+  //   print('========== STACK TRACE ==========');
+  //   print(stack);
+  //   print('=================================\n');
 
-    return true;
-  };
+  //   return true;
+  // };
 
   final api = ApiClient();
 
@@ -100,6 +101,7 @@ class _MainPageState extends State<MainPage> {
         const NotesPage(),
         SchedulePage(
           refreshTrigger: _scheduleRefreshTrigger,
+          onOpenJournal: () => _onDestinationSelected(1),
         ),
         PlantPage(
           onGardenChanged: () => _gardenRefresh.value++,
