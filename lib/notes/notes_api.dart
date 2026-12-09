@@ -93,9 +93,12 @@ class NotesApi {
     );
   }
 
-  Future<List<Note>> list() async {
+  Future<List<Note>> list({int? gardenPlantId}) async {
+    final url = gardenPlantId == null
+        ? _uri()
+        : _uri().replace(queryParameters: {'garden_plant': '$gardenPlantId'});
     final response = await sessionHttp
-        .get(_uri(), headers: await _headers())
+        .get(url, headers: await _headers())
         .timeout(const Duration(seconds: 20));
     final data = _decode(response);
     final rows = data is List ? data : (data is Map ? data['results'] : null);

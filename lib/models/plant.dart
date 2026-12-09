@@ -8,6 +8,7 @@ class Plant {
   final String? imageUrl;
   final String? thumbnailUrl;
   final String? watering;
+  final int? wateringDays;
 
   const Plant({
     required this.id,
@@ -18,6 +19,7 @@ class Plant {
     this.imageUrl,
     this.thumbnailUrl,
     this.watering,
+    this.wateringDays,
   });
 
   factory Plant.fromJson(Map<String, dynamic> json) {
@@ -38,6 +40,13 @@ class Plant {
       thumbnailUrl =
           (image['thumbnail'] ?? image['small_url'] ?? imageUrl)?.toString();
     }
+    // Endpoint garden Django mengirim `thumbnail` langsung di level atas.
+    final plainThumbnail = json['thumbnail']?.toString();
+    if ((thumbnailUrl == null || thumbnailUrl.isEmpty) &&
+        plainThumbnail != null &&
+        plainThumbnail.isNotEmpty) {
+      thumbnailUrl = plainThumbnail;
+    }
 
     return Plant(
       id: (json['id'] as num?)?.toInt() ?? 0,
@@ -48,6 +57,7 @@ class Plant {
       imageUrl: imageUrl,
       thumbnailUrl: thumbnailUrl,
       watering: json['watering']?.toString(),
+      wateringDays: (json['watering_days'] as num?)?.toInt(),
     );
   }
 
