@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:proyek_uas/authentication/services/api_client.dart';
 import 'package:proyek_uas/authentication/services/auth_state.dart';
 import '../widgets/register_card.dart';
+import 'package:proyek_uas/theme/tanamin_palette.dart';
 
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
@@ -90,31 +91,18 @@ class _RegisterPageState extends State<RegisterPage> {
   }
 
   @override
-Widget build(BuildContext context) {
-  return Scaffold(
-    backgroundColor: const Color(0xFF1E1E1E), // sama seperti login
-    body: LayoutBuilder(
-      builder: (context, constraints) {
-        return SingleChildScrollView(
-          child: Align(
-            alignment: Alignment.topCenter,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                maxWidth: 420,
-                minHeight: constraints.maxHeight,
-              ),
-              child: DecoratedBox(
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      Color(0xFFDDF2D8),
-                      Color(0xFFB6D4B9),
-                      Color(0xFFD5EED2),
-                    ],
-                    stops: [0.0, 0.5, 1.0],
-                  ),
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: TanaminColors.mint,
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          return SingleChildScrollView(
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: 420,
+                  minHeight: constraints.maxHeight,
                 ),
                 child: RegisterCard(
                   formKey: _formKey,
@@ -129,10 +117,9 @@ Widget build(BuildContext context) {
                 ),
               ),
             ),
-          ),
-        );
-      },
-    ),
-  );
-}
+          );
+        },
+      ),
+    );
+  }
 }
