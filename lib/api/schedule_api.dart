@@ -1,3 +1,4 @@
+
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -17,19 +18,26 @@ class ScheduleApi {
 
   String _url(String path) => '$_baseUrl/api/schedules/$path';
 
-  Future<Map<String, dynamic>> _getJson(String path) async {
-    final url = _url(path);
+  Future<Map<String, dynamic>> _getJson(
+    String path, {
+    Map<String, String>? queryParameters,
+  }) async {
+    final uri = Uri.parse(_url(path)).replace(
+      queryParameters: queryParameters,
+    );
+
     dynamic data;
 
     if (kIsWeb) {
       final response = await sessionHttp
           .get(
-            Uri.parse(url),
+            uri,
             headers: {'Accept': 'application/json'},
           )
           .timeout(const Duration(seconds: 20));
 
-      if (response.statusCode < 200 || response.statusCode >= 300) {
+      if (response.statusCode < 200 ||
+          response.statusCode >= 300) {
         throw Exception(
           'Gagal mengambil data (HTTP ${response.statusCode}).',
         );
@@ -37,21 +45,37 @@ class ScheduleApi {
 
       data = jsonDecode(utf8.decode(response.bodyBytes));
     } else {
-      data = await _authApi.cookieRequest.get(url);
+      data = await _authApi.cookieRequest.get(uri.toString());
     }
 
     if (data is! Map) {
-      throw const FormatException('Format respons API tidak valid.');
+      throw const FormatException(
+        'Format respons API tidak valid.',
+      );
     }
 
     return Map<String, dynamic>.from(data);
   }
 
+  // GET /api/schedules/today/
   Future<TodaySchedule> getToday() async {
     final data = await _getJson('today/');
     return TodaySchedule.fromJson(data);
   }
 
+  // GET /api/schedules/logs/?offset=...
+  Future<Map<String, dynamic>> getCareLogs({
+    required int offset,
+  }) {
+    return _getJson(
+      'logs/',
+      queryParameters: {
+        'offset': '$offset',
+      },
+    );
+  }
+
+  // POST /api/schedules/tasks/<id>/complete/
   Future<Map<String, dynamic>> completeTask(int taskId) async {
     final url = _url('tasks/$taskId/complete/');
     dynamic data;
@@ -68,7 +92,8 @@ class ScheduleApi {
           )
           .timeout(const Duration(seconds: 20));
 
-      if (response.statusCode < 200 || response.statusCode >= 300) {
+      if (response.statusCode < 200 ||
+          response.statusCode >= 300) {
         throw Exception(
           'Gagal menyelesaikan tugas (HTTP ${response.statusCode}).',
         );
@@ -80,7 +105,9 @@ class ScheduleApi {
     }
 
     if (data is! Map) {
-      throw const FormatException('Format respons API tidak valid.');
+      throw const FormatException(
+        'Format respons API tidak valid.',
+      );
     }
 
     return Map<String, dynamic>.from(data);

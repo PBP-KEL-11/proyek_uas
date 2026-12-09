@@ -1,4 +1,6 @@
+
 import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
@@ -16,27 +18,26 @@ import 'authentication/screens/login_screen.dart';
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Menangkap error dari widget dan proses build.
-  FlutterError.onError = (FlutterErrorDetails details) {
-    FlutterError.presentError(details);
+  // Error Debugger
+  // FlutterError.onError = (FlutterErrorDetails details) {
+  //   FlutterError.presentError(details);
 
-    print('\n========== FLUTTER ERROR ==========');
-    print(details.exceptionAsString());
-    print('========== STACK TRACE ==========');
-    print(details.stack ?? 'Stack trace tidak tersedia');
-    print('====================================\n');
-  };
+  //   print('\n========== FLUTTER ERROR ==========');
+  //   print(details.exceptionAsString());
+  //   print('========== STACK TRACE ==========');
+  //   print(details.stack ?? 'Stack trace tidak tersedia');
+  //   print('====================================\n');
+  // };
 
-  // Menangkap error asynchronous yang tidak tertangani.
-  PlatformDispatcher.instance.onError = (error, stack) {
-    print('\n========== ASYNC ERROR ==========');
-    print(error);
-    print('========== STACK TRACE ==========');
-    print(stack);
-    print('=================================\n');
+  // PlatformDispatcher.instance.onError = (error, stack) {
+  //   print('\n========== ASYNC ERROR ==========');
+  //   print(error);
+  //   print('========== STACK TRACE ==========');
+  //   print(stack);
+  //   print('=================================\n');
 
-    return true;
-  };
+  //   return true;
+  // };
 
   final api = ApiClient();
 
@@ -88,22 +89,26 @@ class _MainPageState extends State<MainPage> {
   static const Color mint = Color(0xFFE9FFED);
 
   int _selectedIndex = 0;
+  int _scheduleRefreshTrigger = 0;
 
   final ValueNotifier<int> _gardenRefresh = ValueNotifier<int>(0);
 
-  late final List<Widget> _pages = [
-    KebunPage(
-      refreshSignal: _gardenRefresh,
-      onExplorePlants: () => _onDestinationSelected(3),
-    ),
-    const NotesPage(),
-    const SchedulePage(),
-    PlantPage(
-      onGardenChanged: () => _gardenRefresh.value++,
-      onOpenGarden: () => _onDestinationSelected(0),
-    ),
-    const GreenTrack(),
-  ];
+  List<Widget> get _pages => [
+        KebunPage(
+          refreshSignal: _gardenRefresh,
+          onExplorePlants: () => _onDestinationSelected(3),
+        ),
+        const NotesPage(),
+        SchedulePage(
+          refreshTrigger: _scheduleRefreshTrigger,
+          onOpenJournal: () => _onDestinationSelected(1),
+        ),
+        PlantPage(
+          onGardenChanged: () => _gardenRefresh.value++,
+          onOpenGarden: () => _onDestinationSelected(0),
+        ),
+        const GreenTrack(),
+      ];
 
   @override
   void dispose() {
@@ -114,7 +119,11 @@ class _MainPageState extends State<MainPage> {
   void _onDestinationSelected(int index) {
     setState(() {
       _selectedIndex = index;
+      if (index == 2) {
+        _scheduleRefreshTrigger++;
+      }
     });
+
     if (index == 0) {
       _gardenRefresh.value++;
     }
@@ -179,25 +188,21 @@ class _MainPageState extends State<MainPage> {
               selectedIcon: Icon(Icons.home_rounded),
               label: 'Kebun',
             ),
-
             NavigationDestination(
               icon: Icon(Icons.assignment_outlined),
               selectedIcon: Icon(Icons.assignment_rounded),
               label: 'Journal',
             ),
-
             NavigationDestination(
               icon: Icon(Icons.calendar_month_outlined),
               selectedIcon: Icon(Icons.calendar_month),
               label: 'Schedule',
             ),
-
             NavigationDestination(
               icon: Icon(Icons.eco_outlined),
               selectedIcon: Icon(Icons.eco),
               label: 'Plants',
             ),
-
             NavigationDestination(
               icon: Icon(Icons.dashboard_outlined),
               selectedIcon: Icon(Icons.dashboard_rounded),

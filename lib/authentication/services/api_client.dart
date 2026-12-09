@@ -148,6 +148,31 @@ class ApiClient {
     return Map<String, dynamic>.from(response);
   }
 
+
+  Future<void> forgotPassword(String email) async {
+    final body = {'email': email};
+
+    if (kIsWeb) {
+      final csrf = await _webCsrf();
+      final r = await sessionHttp.post(
+        _uri('forgot-password'),
+        headers: {'Accept': 'application/json', 'X-CSRFToken': csrf},
+        body: body,
+      ).timeout(const Duration(seconds: 20));
+      if (r.statusCode != 200) {
+        throw ApiException(r.statusCode, 'Gagal mengirim email reset (HTTP ${r.statusCode}).');
+      }
+      return;
+    }
+
+    await _nativeCsrf();
+    final response = await cookieRequest.post(_uri('forgot-password').toString(), body);
+    if (response is! Map || response['status'] != 'success') {
+      throw const ApiException(400, 'Gagal mengirim email reset.');
+    }
+  }
+
+
   /// PATCH /api/auth/me/ — perbarui data profil user yang sedang login.
   Future<Map<String, dynamic>> updateProfile(Map<String, String> fields, {XFile? photo, bool removePhoto = false}) async {
     final mergedFields = {
